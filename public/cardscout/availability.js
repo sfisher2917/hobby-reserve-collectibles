@@ -20,8 +20,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-hobby-jumbo-box": {
-    "asking": 529.95,
-    "checked": "2026-11-15",
+    "asking": 474.95,
+    "checked": "2026-11-29",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-basketball-mega-hobby-box": {
@@ -75,8 +75,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "select-h2": {
-    "asking": 154.95,
-    "checked": "2026-11-15",
+    "asking": 139.95,
+    "checked": "2026-11-29",
     "status": "listed"
   },
   "prizm-hobby": {
@@ -95,8 +95,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-baseball-hobby": {
-    "asking": 289.95,
-    "checked": "2026-11-15",
+    "asking": 279.95,
+    "checked": "2026-11-29",
     "status": "listed"
   },
   "chrome-baseball-blaster": {
@@ -120,8 +120,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-midnight-football-hobby-box": {
-    "asking": 639.95,
-    "checked": "2026-11-25",
+    "asking": 689.95,
+    "checked": "2026-11-29",
     "status": "listed"
   },
   "2026-topps-chrome-football-hobby-box": {
