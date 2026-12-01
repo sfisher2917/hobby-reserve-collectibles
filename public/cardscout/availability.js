@@ -5,8 +5,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-cosmic-chrome-baseball-hobby-box": {
-    "asking": 974.95,
-    "checked": "2026-11-27",
+    "asking": 1024.95,
+    "checked": "2026-12-01",
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
@@ -110,8 +110,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-basketball-blaster": {
-    "asking": 109.95,
-    "checked": "2026-11-15",
+    "asking": 104.95,
+    "checked": "2026-12-01",
     "status": "listed"
   },
   "chrome-basketball-pack": {
