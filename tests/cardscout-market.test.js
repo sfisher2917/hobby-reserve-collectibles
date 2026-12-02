@@ -92,3 +92,16 @@ test("personal chart uses one median per actual sale date and the calculator sub
   assert.equal(resaleProfit({ cost: 100, sale: 200, fee: 10, other: 5 }), 75);
   assert.equal(resaleProfit({ cost: 100, sale: 80, fee: 10, other: 5 }), -33);
 });
+
+test("deal board assets and market link resolve on slashless and canonical URLs", async () => {
+  const html = await readFile(new URL("../public/cardscout/index.html", import.meta.url), "utf8");
+  const assets = Array.from(html.matchAll(/<link rel="stylesheet" href="([^"]+)"|<script type="module" src="([^"]+)"/g),
+    match => match[1] ?? match[2]);
+  const marketLink = html.match(/href="([^"]+)">Market Intelligence/)[1];
+  const targets = [...assets, marketLink];
+  const expected = ["/cardscout/style.css", "/cardscout/reserve-theme.css", "/cardscout/app.js", "/cardscout/market/"];
+  for (const route of ["/cardscout", "/cardscout/"]) {
+    const paths = targets.map(link => new URL(link, `https://hobby-reserve-collectibles.onrender.com${route}`).pathname);
+    assert.deepEqual(paths, expected);
+  }
+});
