@@ -1,1 +1,213 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CardScout Market Intelligence</title><style>*{box-sizing:border-box}body{background:#111;color:#eee;font:16px system-ui;margin:0}main{max-width:1100px;margin:auto;padding:24px}a,h1,h2{color:#d4af37}section{background:#1d1d1d;border:1px solid #444;border-radius:12px;padding:20px;margin:16px 0}label{display:grid;gap:5px}form,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}input,button,select{font:inherit;padding:10px;border-radius:6px;border:1px solid #666;background:#282828;color:white;min-width:0}button{background:#d4af37;color:#111;cursor:pointer}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #444}.scroll{overflow:auto}small,p{color:#bbb}</style><main><a href="../">← CardScout deal board</a><h1>CardScout Market Intelligence</h1><p>Hobby Reserve Collectibles · Independent market research. Data is stored on this device only. No live pricing feed.</p><section><h2>Collection and sales</h2><form id="entry"><label>Card identity (year, set, player, number, parallel, grade)<input name="card" required maxlength="250"></label><label>Record type<select name="type"><option value="sale">Sold comp</option><option value="owned">Owned card</option></select></label><label>Date<input name="date" type="date" required></label><label>Price USD<input name="price" type="number" min="0.01" step=".01" required></label><label>Source / reference<input name="source" required maxlength="300"></label><button>Add record</button></form><p>Use identical card identities for comparable sales; do not mix grades or parallels. Enter actual completed sales, not asking prices.</p><button id="export">Export backup (JSON)</button> <label>Import backup (replaces records)<input id="import" type="file" accept=".json,application/json"></label><p id="status" role="status"></p></section><section><h2>Portfolio</h2><div class="grid" id="metrics"></div></section><section><h2>Market movers</h2><p>Median of last 30 days vs preceding 30 days; at least two sales in each period. Based solely on your records.</p><div class="scroll"><table><thead><tr><th>Card</th><th>Recent median</th><th>Change</th><th>Sales (recent/prior)</th></tr></thead><tbody id="movers"></tbody></table></div></section><section><h2>Resale calculator</h2><form id="calc"><label>Purchase cost<input name="cost" type="number" min="0" step=".01" required></label><label>Expected sale<input name="sale" type="number" min="0" step=".01" required></label><label>Fee %<input name="fee" type="number" min="0" max="100" step=".01" value="13.25" required></label><label>Other costs<input name="other" type="number" min="0" step=".01" value="0" required></label><button>Calculate</button></form><p id="profit"></p></section><section><h2>Records / watchlist</h2><label>Filter by card<input id="search"></label><div class="scroll"><table><thead><tr><th>Card</th><th>Type</th><th>Date</th><th>Price</th><th>Source</th><th></th></tr></thead><tbody id="records"></tbody></table></div></section></main><script type="module">const $=id=>document.getElementById(id),key='cardscout-market-v1',money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),day=86400000;let rows=[];try{rows=JSON.parse(localStorage.getItem(key)||'[]')}catch{}const valid=r=>r&&typeof r.card==='string'&&r.card.trim()&&['sale','owned'].includes(r.type)&&typeof r.source==='string'&&r.source.trim()&&Number.isFinite(r.price)&&r.price>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Number.isFinite(Date.parse(r.date))&&Date.parse(r.date)<=Date.now();rows=Array.isArray(rows)?rows.filter(valid):[];function save(){try{localStorage.setItem(key,JSON.stringify(rows));$('status').textContent='Saved on this device.'}catch{$('status').textContent='Storage unavailable; export a backup.'}render()}function median(a){a.sort((a,b)=>a-b);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2}function tr(target,values){const row=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=v;row.append(td)}target.append(row);return row}function render(){for(const id of ['metrics','movers','records'])$(id).replaceChildren();const groups=new Map(),now=Date.now();for(const r of rows.filter(r=>r.type==='sale')){const k=r.card.trim().toLowerCase();if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}let cost=0,value=0,covered=0,coveredCost=0;for(const r of rows.filter(r=>r.type==='owned')){cost+=r.price;const a=(groups.get(r.card.trim().toLowerCase())||[]).filter(s=>now-Date.parse(s.date)<30*day);if(a.length){covered++;coveredCost+=r.price;value+=median(a.map(s=>s.price))}}for(const t of ['Total purchase cost: '+money(cost),'Estimated value (priced cards only): '+money(value),'Estimated gain (priced cards only): '+money(value-coveredCost),'Cards with recent comps: '+covered]){const d=document.createElement('div');d.textContent=t;$('metrics').append(d)}const movers=[];for(const a of groups.values()){const recent=a.filter(s=>now-Date.parse(s.date)<30*day),prior=a.filter(s=>now-Date.parse(s.date)>=30*day&&now-Date.parse(s.date)<60*day);if(recent.length>=2&&prior.length>=2){const m=median(recent.map(s=>s.price)),p=median(prior.map(s=>s.price));movers.push({card:a[0].card,m,change:(m/p-1)*100,n:recent.length+'/'+prior.length})}}movers.sort((a,b)=>b.change-a.change);for(const m of movers)tr($('movers'),[m.card,money(m.m),m.change.toFixed(1)+'%',m.n]);if(!movers.length)tr($('movers'),['Not enough sales yet','—','—','—']);rows.forEach((r,i)=>{if(!r.card.toLowerCase().includes($('search').value.toLowerCase()))return;const row=tr($('records'),[r.card,r.type,r.date,money(r.price),r.source]);const td=document.createElement('td'),b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{if(confirm('Delete this record?')){rows.splice(i,1);save()}};td.append(b);row.append(td)})}$('entry').onsubmit=e=>{e.preventDefault();const r=Object.fromEntries(new FormData(e.target));r.price=Number(r.price);if(!valid(r)){$('status').textContent='Check record fields and date.';return}rows.push(r);save();e.target.reset()};$('search').oninput=render;$('calc').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));$('profit').textContent='Estimated net profit: '+money(+d.sale*(1-d.fee/100)-d.cost-d.other)};$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download='cardscout-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('import').onchange=async e=>{try{const a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.every(valid))throw Error();if(confirm('Replace all current records?')){rows=a;save()}}catch{$('status').textContent='Invalid backup; existing records unchanged.'}e.target.value=''};render();</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CardScout sale-price charts and market rankings from Hobby Reserve Collectibles.">
+  <title>CardScout Market Intelligence</title>
+  <link rel="stylesheet" href="/cardscout/market/style.css">
+  <script type="module" src="/cardscout/market/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="shell" aria-label="CardScout">
+      <a class="brand" href="/cardscout/">
+        <img src="/assets/hobby-reserve-logo.webp" width="38" height="38" alt="">
+        <span>Card<span class="gold">Scout</span></span>
+      </a>
+      <div class="site-links">
+        <a href="#rankings">Rankings</a>
+        <a href="#collection">My collection</a>
+        <a class="deal-link" href="/cardscout/">Deal board <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="brand-label">Hobby Reserve Collectibles</p>
+        <h1>Market Intelligence</h1>
+        <p>See completed-sale averages for tracked trading cards and chart your own comps.</p>
+      </div>
+      <div class="feed">
+        <span class="feed-label">Data source</span>
+        <a href="https://www.cardmarket.com/en/Pokemon/Data/Price-Guide">Cardmarket Price Guide <span aria-hidden="true">↗</span></a>
+        <p id="feed-status" role="status">Loading market data…</p>
+        <button id="retry-market" type="button" hidden>Retry</button>
+      </div>
+    </header>
+
+    <section id="market" class="market-grid" aria-label="Cardmarket data">
+      <div class="panel history-panel">
+        <div class="panel-heading">
+          <h2>Price history</h2>
+          <label class="compact-control">Range
+            <select id="market-range">
+              <option value="30">30 days</option>
+              <option value="90">90 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </label>
+        </div>
+        <label class="product-control">Tracked card
+          <select id="market-card" disabled><option>Loading cards…</option></select>
+        </label>
+        <p id="card-identity" class="card-identity"></p>
+        <dl class="stats market-stats">
+          <div><dt>1-day avg</dt><dd id="market-day">—</dd></div>
+          <div><dt>7-day avg</dt><dd id="market-week">—</dd></div>
+          <div><dt>30-day avg</dt><dd id="market-month">—</dd></div>
+        </dl>
+        <div class="plot">
+          <canvas id="market-chart" role="img" aria-label="Historical Cardmarket sale prices in euros" aria-describedby="market-chart-note" hidden></canvas>
+          <p id="market-chart-empty" class="plot-empty">Loading price history…</p>
+        </div>
+        <p id="market-chart-note" class="hint">Daily snapshots of Cardmarket’s 7-day average sale price in EUR.</p>
+        <details class="chart-data" id="market-series" hidden>
+          <summary>View chart data</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Snapshot date</th><th scope="col">7-day average</th></tr></thead>
+              <tbody id="market-points"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div id="rankings" class="panel rankings-panel">
+        <h2>Market rankings</h2>
+        <p class="hint">Tracks selected singles. Change compares the 7-day sale average with the 30-day average. Prices are in EUR.</p>
+        <div class="controls filter-controls">
+          <label>Market
+            <select id="market-game" disabled><option>Loading markets…</option></select>
+          </label>
+          <label>Rank by
+            <select id="market-order">
+              <option value="high">Change ↓</option>
+              <option value="low">Change ↑</option>
+              <option value="value">30-day avg ↓</option>
+            </select>
+          </label>
+          <label class="search-control">Find a card
+            <input id="market-search" type="search" placeholder="Name, set, or Cardmarket ID" maxlength="100">
+          </label>
+        </div>
+        <p id="ranking-count" class="hint" aria-live="polite"></p>
+        <div class="table-wrap rankings-table" tabindex="0" aria-label="Scrollable market ranking table">
+          <table>
+            <thead><tr><th scope="col">#</th><th scope="col">Card</th><th scope="col" class="numeric">7-day avg</th><th scope="col" class="numeric">30-day avg</th><th scope="col" class="numeric">Change</th></tr></thead>
+            <tbody id="market-rankings"><tr><td colspan="5">Loading rankings…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="collection" class="collection" aria-labelledby="collection-heading">
+      <div class="section-heading">
+        <h2 id="collection-heading">My collection</h2>
+        <p>Your USD records stay in this browser. Use a consistent card identity that includes the set, card number, parallel and grade.</p>
+      </div>
+      <dl id="metrics" class="stats collection-stats"></dl>
+      <div class="collection-grid">
+        <section class="panel" aria-labelledby="collection-chart-title">
+          <div class="panel-heading">
+            <h3 id="collection-chart-title">My sold-price history</h3>
+            <label class="compact-control">Range
+              <select id="collection-range">
+                <option value="90">90 days</option>
+                <option value="30">30 days</option>
+                <option value="365">1 year</option>
+                <option value="all">All time</option>
+              </select>
+            </label>
+          </div>
+          <label class="product-control">Card
+            <select id="collection-card" disabled><option>No sold comps</option></select>
+          </label>
+          <div class="plot">
+            <canvas id="collection-chart" role="img" aria-label="Historical sale prices from your records in US dollars" aria-describedby="collection-chart-note" hidden></canvas>
+            <p id="collection-chart-empty" class="plot-empty">Add a sold comp to start charting prices.</p>
+          </div>
+          <p id="collection-chart-note" class="hint">Daily median of the completed sales you record.</p>
+          <details class="chart-data" id="collection-series" hidden>
+            <summary>View chart data</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Sale date</th><th scope="col">Median</th><th scope="col">Sales</th></tr></thead>
+                <tbody id="collection-points"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" aria-labelledby="record-heading">
+          <h3 id="record-heading">Add a record</h3>
+          <form id="entry" class="controls record-form">
+            <label class="wide">Card identity
+              <input name="card" placeholder="e.g. 2024 Topps Chrome #100 · Refractor · PSA 10" required maxlength="250">
+            </label>
+            <label>Record type
+              <select name="type"><option value="sale">Sold comp</option><option value="owned">Owned card</option></select>
+            </label>
+            <label>Date <input name="date" type="date" required></label>
+            <label>Price (USD) <input name="price" type="number" min="0.01" step="0.01" required></label>
+            <label>Source or reference <input name="source" required maxlength="300"></label>
+            <div class="wide"><button class="primary" type="submit">Add record</button></div>
+          </form>
+          <div class="backup-actions">
+            <button id="export" type="button">Export backup</button>
+            <label class="file-label">Import backup
+              <input id="import" type="file" accept=".json,application/json">
+            </label>
+          </div>
+          <p id="status" class="hint" role="status"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="movers-heading">
+          <h3 id="movers-heading">My market movers</h3>
+          <p class="hint">Last 30 days versus the prior 30, ranked by median sale-price change. Each period needs two sales.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Card</th><th scope="col" class="numeric">Median</th><th scope="col" class="numeric">Change</th><th scope="col" class="numeric">Sales</th></tr></thead>
+              <tbody id="movers"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="resale-heading">
+          <h3 id="resale-heading">Resale calculator</h3>
+          <form id="calc" class="controls record-form">
+            <label>Purchase cost <input name="cost" type="number" min="0" step="0.01" required></label>
+            <label>Expected sale <input name="sale" type="number" min="0" step="0.01" required></label>
+            <label>Fee (%) <input name="fee" type="number" min="0" max="100" step="0.01" value="13.25" required></label>
+            <label>Other costs <input name="other" type="number" min="0" step="0.01" value="0" required></label>
+            <div class="wide"><button class="primary" type="submit">Calculate</button></div>
+          </form>
+          <p id="profit" role="status"></p>
+        </section>
+
+        <section class="panel records-panel" aria-labelledby="records-heading">
+          <div class="panel-heading">
+            <h3 id="records-heading">Records</h3>
+            <label class="compact-control">Filter records
+              <input id="search" type="search" placeholder="Find a card">
+            </label>
+          </div>
+          <div class="table-wrap" tabindex="0" aria-label="Scrollable collection records table">
+            <table>
+              <thead><tr><th scope="col">Card</th><th scope="col">Type</th><th scope="col">Date</th><th scope="col" class="numeric">Price</th><th scope="col">Source</th><th scope="col">Action</th></tr></thead>
+              <tbody id="records"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer>
+      <a href="/cardscout/">CardScout deal board</a>
+      <span>Hobby Reserve Collectibles</span>
+    </footer>
+  </main>
+</body>
+</html>

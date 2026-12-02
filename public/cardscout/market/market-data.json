@@ -1,0 +1,38 @@
+{"version":1,"markets":[
+{"id": "pokemon", "updatedAt": "2026-12-02T02:40:58+01:00","cards":[
+{"id":574273,"name":"Umbreon VMAX","edition":"Evolving Skies · 215","series":[["2026-12-02",1575,1546.66,1839.07]]},
+{"id":583024,"name":"Gengar VMAX","edition":"Fusion Strike · 271","series":[["2026-12-02",299.95,707.66,841.44]]},
+{"id":761550,"name":"Greninja ex","edition":"Twilight Masquerade · 214","series":[["2026-12-02",174.99,199.37,254.37]]},
+{"id":751779,"name":"Mew ex","edition":"Paldean Fates · 232","series":[["2026-12-02",329,626.1,598.14]]},
+{"id":566248,"name":"Umbreon VMAX","edition":"Eevee Heroes · 095","series":[["2026-12-02",600,1441.71,1735.81]]},
+{"id":275404,"name":"Charizard","edition":"Skyridge · Crystal","series":[["2026-12-02",2700,5269.77,4052.03]]},
+{"id":277305,"name":"Charizard Gold Star","edition":"Dragon Frontiers","series":[["2026-12-02",999,3137.32,3755.94]]},
+{"id":274652,"name":"Shining Magikarp","edition":"Neo Revelation","series":[["2026-12-02",140,311.9,413.43]]},
+{"id":552569,"name":"Mario Pikachu","edition":"XY Promo","series":[["2026-12-02",20750,12292.63,6633.22]]},
+{"id":469999,"name":"Pikachu","edition":"Munch · Scream","series":[["2026-12-02",13500,7902.5,4586.22]]},
+{"id":573772,"name":"Pikachu","edition":"Japan Post Stamp Box","series":[["2026-12-02",2750,2432.77,3103.53]]},
+{"id":606817,"name":"Shining Charizard","edition":"Japanese print","series":[["2026-12-02",2400,2163.57,2389.67]]}
+]},
+{"id": "one-piece", "updatedAt": "2026-12-02T02:41:04+01:00","cards":[
+{"id":747878,"name":"Monkey D. Luffy","edition":"OP05-119","series":[["2026-12-02",10500,11325,8292.16]]},
+{"id":857340,"name":"Monkey D. Luffy","edition":"OP13-118","series":[["2026-12-02",8750,19607.14,14567.5]]},
+{"id":690959,"name":"Shanks","edition":"OP01-120","series":[["2026-12-02",2300,3642.86,3198.33]]},
+{"id":802866,"name":"Shanks","edition":"OP09-004","series":[["2026-12-02",2100,1664.29,1514.11]]},
+{"id":903907,"name":"Shanks","edition":"OP17-022","series":[["2026-12-02",920,1009.71,1262.81]]},
+{"id":760626,"name":"Roronoa Zoro","edition":"OP06-118","series":[["2026-12-02",2600,2314.29,2716.67]]},
+{"id":799191,"name":"Nami","edition":"OP01-016","series":[["2026-12-02",1950,2016.25,2067.18]]},
+{"id":920073,"name":"Nami","edition":"EB05-055","series":[["2026-12-02",1000,1434,1553.04]]},
+{"id":775439,"name":"Boa Hancock","edition":"OP07-051","series":[["2026-12-02",1152,1588,1594.71]]},
+{"id":747530,"name":"Trafalgar Law","edition":"OP05-069","series":[["2026-12-02",1700,1217.54,1098.92]]}
+]},
+{"id": "lorcana", "updatedAt": "2026-12-02T02:41:11+01:00","cards":[
+{"id":729395,"name":"Elsa · Spirit of Winter","edition":"The First Chapter · Enchanted","series":[["2026-12-02",737.5,811.63,761.1]]},
+{"id":729218,"name":"Elsa · Spirit of Winter","edition":"The First Chapter","series":[["2026-12-02",2.99,3.31,3.56]]},
+{"id":726997,"name":"Mickey Mouse · Brave Little Tailor","edition":"D23 promo","series":[["2026-12-02",725,1311.11,1258.9]]},
+{"id":726998,"name":"Stitch · Rock Star","edition":"D23 promo","series":[["2026-12-02",3000,974.5,974.5]]},
+{"id":729402,"name":"Belle · Strange but Special","edition":"The First Chapter · Enchanted","series":[["2026-12-02",190,215.54,189.07]]},
+{"id":729404,"name":"Tinker Bell · Giant Fairy","edition":"The First Chapter · Enchanted","series":[["2026-12-02",195,251.99,242.97]]},
+{"id":771164,"name":"Rapunzel · Gifted with Healing","edition":"Promo","series":[["2026-12-02",55,65,71.22]]},
+{"id":864947,"name":"Stitch · Rock Star","edition":"EPCOT Festival of the Arts","series":[["2026-12-02",260,147.19,107.87]]}
+]}
+]}

@@ -1,0 +1,50 @@
+{
+  "pokemon": {
+    "guide": 6,
+    "category": 51,
+    "cards": [
+      [574273, "Umbreon VMAX", "Evolving Skies · 215"],
+      [583024, "Gengar VMAX", "Fusion Strike · 271"],
+      [761550, "Greninja ex", "Twilight Masquerade · 214"],
+      [751779, "Mew ex", "Paldean Fates · 232"],
+      [566248, "Umbreon VMAX", "Eevee Heroes · 095"],
+      [275404, "Charizard", "Skyridge · Crystal"],
+      [277305, "Charizard Gold Star", "Dragon Frontiers"],
+      [274652, "Shining Magikarp", "Neo Revelation"],
+      [552569, "Mario Pikachu", "XY Promo"],
+      [469999, "Pikachu", "Munch · Scream"],
+      [573772, "Pikachu", "Japan Post Stamp Box"],
+      [606817, "Shining Charizard", "Japanese print"]
+    ]
+  },
+  "one-piece": {
+    "guide": 18,
+    "category": 1621,
+    "cards": [
+      [747878, "Monkey D. Luffy", "OP05-119"],
+      [857340, "Monkey D. Luffy", "OP13-118"],
+      [690959, "Shanks", "OP01-120"],
+      [802866, "Shanks", "OP09-004"],
+      [903907, "Shanks", "OP17-022"],
+      [760626, "Roronoa Zoro", "OP06-118"],
+      [799191, "Nami", "OP01-016"],
+      [920073, "Nami", "EB05-055"],
+      [775439, "Boa Hancock", "OP07-051"],
+      [747530, "Trafalgar Law", "OP05-069"]
+    ]
+  },
+  "lorcana": {
+    "guide": 19,
+    "category": 1629,
+    "cards": [
+      [729395, "Elsa · Spirit of Winter", "The First Chapter · Enchanted"],
+      [729218, "Elsa · Spirit of Winter", "The First Chapter"],
+      [726997, "Mickey Mouse · Brave Little Tailor", "D23 promo"],
+      [726998, "Stitch · Rock Star", "D23 promo"],
+      [729402, "Belle · Strange but Special", "The First Chapter · Enchanted"],
+      [729404, "Tinker Bell · Giant Fairy", "The First Chapter · Enchanted"],
+      [771164, "Rapunzel · Gifted with Healing", "Promo"],
+      [864947, "Stitch · Rock Star", "EPCOT Festival of the Arts"]
+    ]
+  }
+}

@@ -1,3 +1,19 @@
-import{access,readdir,cp,mkdir}from'node:fs/promises';for(const name of['index.html','styles.css','app.js','catalog.js','details.js','photos.js','inventory-api.js','cardscout/index.html','cardscout/app.js','cardscout/engine.js','cardscout/data.js','cardscout/photos.js','cardscout/style.css','cardscout/hobby-reserve.css','assets/hobby-reserve-logo.webp'])await access(new URL('../public/'+name,import.meta.url));console.log('Static storefront validated. No dependencies or compilation required.');
+import { access, cp, mkdir, readFile } from "node:fs/promises";
+import { parseMarketFeed } from "../public/cardscout/market/analytics.js";
 
-await mkdir(new URL('../dist/',import.meta.url),{recursive:true});await cp(new URL('../public/',import.meta.url),new URL('../dist/',import.meta.url),{recursive:true});
+const publicDir = new URL("../public/", import.meta.url);
+const requiredFiles = [
+  "index.html", "styles.css", "app.js", "catalog.js", "details.js", "photos.js", "inventory-api.js",
+  "cardscout/index.html", "cardscout/app.js", "cardscout/engine.js", "cardscout/data.js",
+  "cardscout/photos.js", "cardscout/style.css", "cardscout/hobby-reserve.css",
+  "cardscout/market/index.html", "cardscout/market/app.js", "cardscout/market/chart.js",
+  "cardscout/market/style.css", "assets/hobby-reserve-logo.webp",
+];
+await Promise.all(requiredFiles.map(name => access(new URL(name, publicDir))));
+const snapshot = await readFile(new URL("cardscout/market/market-data.json", publicDir), "utf8");
+parseMarketFeed(JSON.parse(snapshot));
+console.log("Static storefront and CardScout market data validated.");
+
+const dist = new URL("../dist/", import.meta.url);
+await mkdir(dist, { recursive: true });
+await cp(publicDir, dist, { recursive: true });
