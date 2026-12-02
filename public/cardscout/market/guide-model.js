@@ -10,6 +10,23 @@ export function cardNumber(value) {
   return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, "") : text;
 }
 
+const GRADE = /\b(PSA|BGS|CGC|SGC)\s*[: -]?\s*(10(?:\.0)?|[1-9](?:\.[05])?)(?![\w.])/i;
+const NUMBER = /\b(?:OP|ST|EB|PRB)\d{2}-\d{3}\b|(?:#|\bNo\.)\s*([A-Z0-9]+(?:-[A-Z0-9]+)*(?:\/\d+)?)/i;
+
+export function readSearchQuery({ name: input = "", number = "", variant = "" }) {
+  let name = input.trim();
+  const inlineGrade = name.match(GRADE);
+  if (inlineGrade) name = name.replace(inlineGrade[0], " ");
+  const inlineNumber = name.match(NUMBER);
+  if (inlineNumber) name = name.replace(inlineNumber[0], " ");
+  const numberOnly = /^(?:[A-Z]{0,6})\d{1,4}(?:\/\d{1,4})?$/i.test(name.trim()) ? name.trim() : "";
+  return {
+    name: numberOnly ? "" : name.replace(/\s+/g, " ").replace(/^[\s,·]+|[\s,·]+$/g, ""),
+    number: cardNumber(number.trim() || inlineNumber?.[1] || inlineNumber?.[0] || numberOnly),
+    variant: variant.trim() || (inlineGrade ? `${inlineGrade[1].toUpperCase()} ${Number(inlineGrade[2])}` : ""),
+  };
+}
+
 function hasTerms(value, query) {
   const text = searchText(value);
   return searchText(query).split(" ").every(term => text.includes(term));
@@ -21,6 +38,17 @@ function hasNumber(value, number) {
   return tokens.some(token => cardNumber(token) === cardNumber(number));
 }
 
+function gradeKey(value) {
+  const grade = value.match(GRADE);
+  return grade ? `${grade[1].toUpperCase()} ${Number(grade[2])}` : "";
+}
+
+function hasVariant(value, query) {
+  const grade = gradeKey(query);
+  if (grade && gradeKey(value) !== grade) return false;
+  return hasTerms(value, query.replace(GRADE, ""));
+}
+
 export function localCandidates(markets, records, query) {
   const candidates = [];
   const identities = new Set();
@@ -28,7 +56,7 @@ export function localCandidates(markets, records, query) {
     if (record.type !== "sale") continue;
     const key = searchText(record.card);
     if (identities.has(key) || !hasTerms(record.card, query.name)
-      || !hasNumber(record.card, query.number) || !hasTerms(record.card, query.variant)) continue;
+      || !hasNumber(record.card, query.number) || !hasVariant(record.card, query.variant)) continue;
     identities.add(key);
     candidates.push({ name: record.card.trim(), edition: "Saved sales", kind: "saved" });
   }
@@ -51,12 +79,6 @@ export function identityFor(selection, variant) {
   return [selection.name, selection.edition, variant].filter(Boolean).join(" · ");
 }
 
-function median(values) {
-  const ordered = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(ordered.length / 2);
-  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
-}
-
 function saleKey(record) {
   return JSON.stringify([
     searchText(record.card), record.date, record.price, record.url || searchText(record.source),
@@ -73,9 +95,8 @@ export function exactSales(records, identity) {
   }).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function valueFromSales(sales, today = localDay()) {
-  const recent = withinRange(sales, today, 90).slice(0, 12);
-  return recent.length ? { price: median(recent.map(row => row.price)), count: recent.length } : null;
+export function salesInRange(sales, range, endDay = localDay()) {
+  return range === "all" ? sales : withinRange(sales, endDay, Number(range));
 }
 
 export function webUrl(value) {
@@ -96,6 +117,7 @@ export function auctionLinks(identity) {
   });
   return [
     ["eBay sold listings", ebay.href],
+    ["eBay Product Research", "https://www.ebay.com/sh/research"],
     ["Fanatics Collect sales", "https://sales-history.fanaticscollect.com/"],
     ["PSA auction results", "https://www.psacard.com/auctionprices"],
     ["Heritage auction archives", "https://sports.ha.com/auction-archives.zx"],
@@ -163,6 +185,21 @@ export function readSoldCsv(text, today = localDay()) {
       throw new Error(`Check CSV row ${index + 2}: use a completed USD sale and YYYY-MM-DD date`);
     }
     return record;
+  });
+}
+
+export function readSoldBackup(text, today = localDay()) {
+  const rows = JSON.parse(text.replace(/^\uFEFF/, ""));
+  if (!Array.isArray(rows)) throw new Error("Choose a CardScout JSON backup.");
+  const sales = rows.filter(row => row?.type === "sale");
+  if (!sales.length) throw new Error("This backup has no completed sales.");
+  return sales.map(row => {
+    if (!validRecord(row, today) || (row.currency && String(row.currency).toUpperCase() !== "USD")
+      || row.card.length > 250 || row.source.length > 300 || (row.url && !webUrl(row.url))) {
+      throw new Error("The backup includes an invalid USD sale.");
+    }
+    const { card, date, price, source, type } = row;
+    return row.url ? { card, date, price, source, type, url: webUrl(row.url) } : { card, date, price, source, type };
   });
 }
 

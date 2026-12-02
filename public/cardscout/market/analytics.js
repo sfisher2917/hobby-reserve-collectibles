@@ -57,23 +57,6 @@ export function parseMarketFeed(feed) {
   return markets;
 }
 
-export function rankMarket(cards, query, order) {
-  const term = query.trim().toLowerCase();
-  const rows = [];
-  for (const card of cards) {
-    if (!`${card.name} ${card.edition} ${card.id}`.toLowerCase().includes(term)) continue;
-    const [, , week, month] = card.series.at(-1);
-    const change = isPrice(week) && isPrice(month) ? (week / month - 1) * 100 : null;
-    if (order === "value" ? !isPrice(month) : change === null) continue;
-    rows.push({ card, week, month, change });
-  }
-  return rows.sort((a, b) => {
-    const primary = order === "value" ? b.month - a.month
-      : order === "low" ? a.change - b.change : b.change - a.change;
-    return primary || a.card.name.localeCompare(b.card.name) || a.card.id - b.card.id;
-  });
-}
-
 export function withinRange(points, endDay, days) {
   const end = dayNumber(endDay);
   return points.filter(point => {
@@ -92,61 +75,12 @@ export function validRecord(record, today = localDay()) {
     && record.source.trim() && isPrice(record.price) && dayNumber(record.date) <= dayNumber(today));
 }
 
-function cardKey(name) {
-  return name.trim().toLowerCase();
-}
-
 function median(prices) {
   prices.sort((a, b) => a - b);
   return (prices[Math.floor((prices.length - 1) / 2)] + prices[Math.floor(prices.length / 2)]) / 2;
 }
 
-export function collectionStats(rows, today = localDay()) {
-  const groups = new Map();
-  for (const row of rows) {
-    if (row.type !== "sale") continue;
-    const key = cardKey(row.card);
-    if (!groups.has(key)) groups.set(key, { name: row.card.trim(), sales: [] });
-    groups.get(key).sales.push(row);
-  }
-
-  const recentPrices = new Map();
-  const movers = [];
-  for (const [key, { name, sales }] of groups) {
-    const recent = withinRange(sales, today, 30);
-    if (recent.length === 0) continue;
-    const current = median(recent.map(row => row.price));
-    recentPrices.set(key, current);
-    if (recent.length < 2) continue;
-    const prior = withinRange(sales, today, 60).filter(row => dayNumber(today) - dayNumber(row.date) >= 30);
-    if (prior.length < 2) continue;
-    movers.push({
-      name,
-      current,
-      change: (current / median(prior.map(row => row.price)) - 1) * 100,
-      recent: recent.length,
-      prior: prior.length,
-    });
-  }
-  movers.sort((a, b) => b.change - a.change || a.name.localeCompare(b.name));
-
-  let cost = 0;
-  let value = 0;
-  let pricedCost = 0;
-  let covered = 0;
-  for (const row of rows) {
-    if (row.type !== "owned") continue;
-    cost += row.price;
-    const estimate = recentPrices.get(cardKey(row.card));
-    if (estimate === undefined) continue;
-    value += estimate;
-    pricedCost += row.price;
-    covered++;
-  }
-  return { groups, movers, cost, value, gain: value - pricedCost, covered };
-}
-
-export function collectionHistory(sales) {
+export function saleHistory(sales) {
   const days = new Map();
   for (const { date, price } of sales) {
     if (!days.has(date)) days.set(date, []);
@@ -155,8 +89,4 @@ export function collectionHistory(sales) {
   return Array.from(days, ([date, prices]) => ({
     date, price: median(prices), count: prices.length,
   })).sort((a, b) => a.date.localeCompare(b.date));
-}
-
-export function resaleProfit({ cost, sale, fee, other }) {
-  return sale * (1 - fee / 100) - cost - other;
 }

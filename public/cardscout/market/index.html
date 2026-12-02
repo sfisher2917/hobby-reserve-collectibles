@@ -3,335 +3,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="CardScout sale-price charts and market rankings from Hobby Reserve Collectibles.">
-  <title>CardScout Market Intelligence</title>
-  <link rel="stylesheet" href="/cardscout/market/style.css?v=guide1">
-  <script type="module" src="/cardscout/market/app.js?v=guide1"></script>
+  <meta name="description" content="Identify a card by name or photo and look up its completed sales in USD.">
+  <title>CardScout Card Search</title>
+  <link rel="icon" href="/assets/hobby-reserve-logo.webp">
+  <link rel="stylesheet" href="/cardscout/market/style.css?v=search1">
+  <script type="module" src="/cardscout/market/app.js?v=search1"></script>
 </head>
 <body>
   <header class="site-header">
-    <nav class="shell" aria-label="CardScout">
-      <a class="brand" href="/cardscout/">
-        <img src="/assets/hobby-reserve-logo.webp" width="38" height="38" alt="">
+    <div class="shell header-content">
+      <a class="brand" href="/cardscout/market/" aria-label="CardScout search home">
+        <img src="/assets/hobby-reserve-logo.webp" width="35" height="35" alt="">
         <span>Card<span class="gold">Scout</span></span>
       </a>
-      <div class="site-links">
-        <a href="#price-guide">Price guide</a>
-        <a href="#rankings">Rankings</a>
-        <a href="#collection">My collection</a>
-        <a class="deal-link" href="/cardscout/">Deal board <span aria-hidden="true">↗</span></a>
-      </div>
-    </nav>
+      <a class="store-link" href="/">Hobby Reserve Collectibles</a>
+    </div>
   </header>
 
   <main class="shell">
-    <header class="hero">
-      <div>
-        <p class="brand-label">Hobby Reserve Collectibles</p>
-        <h1>Market Intelligence</h1>
-        <p>Look up a card, compare sold prices in USD and chart your own comps.</p>
-      </div>
-      <div class="feed">
-        <span class="feed-label">Data source</span>
-        <a href="https://www.cardmarket.com/en/Pokemon/Data/Price-Guide">Cardmarket Price Guide <span aria-hidden="true">↗</span></a>
-        <a class="fx-source" href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">ECB exchange rates <span aria-hidden="true">↗</span></a>
-        <p id="feed-status" role="status">Loading market data…</p>
-        <button id="retry-market" type="button" hidden>Retry</button>
-      </div>
-    </header>
-
-    <section id="price-guide" class="panel guide" aria-labelledby="guide-heading">
-      <div class="guide-heading">
-        <h2 id="guide-heading">Card price guide</h2>
-        <p class="hint">Scan a card or search by name. Check the edition, number and grade before viewing a USD estimate.</p>
-      </div>
-
-      <div class="guide-tools">
-        <form id="card-lookup" class="controls lookup-form">
-          <label class="wide">Card or player name
-            <input name="name" placeholder="e.g. Umbreon VMAX or Ozzie Albies" type="search" maxlength="100">
+    <section id="price-guide" class="search-panel" aria-labelledby="search-heading">
+      <h1 id="search-heading">Find a card</h1>
+      <p class="intro">Search or scan a card to see its completed sales in USD.</p>
+      <form id="card-lookup" class="lookup-form">
+        <div class="lookup-main">
+          <label>
+            <span class="sr-only">Card or player name</span>
+            <input name="name" type="search" placeholder="e.g. Pikachu #58" maxlength="120">
           </label>
-          <label>Card number
-            <input name="number" placeholder="e.g. 215 or OP05-119" maxlength="24">
-          </label>
-          <label>Grade or parallel
-            <input name="variant" placeholder="e.g. PSA 10 or Refractor" maxlength="70">
-          </label>
-          <label>Search catalog
-            <select name="catalog">
-              <option value="pokemon">Pokémon catalog and saved comps</option>
-              <option value="tracked">Tracked cards and saved comps</option>
-            </select>
-          </label>
-          <button class="primary lookup-button" type="submit">Find card</button>
-        </form>
-
-        <div class="scan-panel">
-          <h3>Scan with your phone</h3>
-          <p class="hint">Get the name, number and grading label in focus. Photos are read on this device.</p>
-          <div class="scan-actions">
-            <label class="scan-button primary">
-              <input type="file" id="scan-camera" accept="image/*" capture="environment" aria-label="Take card photo">
-              <span>Take photo</span>
+          <button class="primary" type="submit">Search</button>
+        </div>
+        <details id="search-filters" class="search-filters">
+          <summary>Card number and grade</summary>
+          <div class="filters-row">
+            <label>Card number
+              <input name="number" placeholder="e.g. 58 or OP05-119" maxlength="24">
             </label>
-            <label class="scan-button">
-              <input type="file" id="scan-upload" accept="image/*" aria-label="Choose card photo">
-              <span>Choose photo</span>
+            <label>Grade or parallel
+              <input name="variant" placeholder="e.g. PSA 10 or Refractor" maxlength="70">
             </label>
-          </div>
-          <p id="scan-status" role="status" class="hint"></p>
-          <div class="scan-result">
-            <canvas id="scan-preview" role="img" aria-label="Your selected card photo" hidden></canvas>
-            <details id="scan-text" hidden>
-              <summary>View scan text</summary>
-              <pre id="scan-reading"></pre>
-            </details>
-          </div>
-        </div>
-      </div>
-
-      <p id="lookup-status" role="status" class="hint"></p>
-      <div id="guide-matches" class="guide-matches" aria-label="Matching cards"></div>
-
-      <div id="guide-confirm" class="guide-confirm" hidden>
-        <img id="confirm-image" width="86" height="120" alt="" referrerpolicy="no-referrer" hidden>
-        <div>
-          <h3 id="confirm-name"></h3>
-          <p id="confirm-edition" class="hint"></p>
-        </div>
-        <button id="show-card-value" class="primary" type="button">Confirm card and show value</button>
-      </div>
-
-      <div id="guide-value" class="guide-value" hidden>
-        <div class="value-overview">
-          <div>
-            <p class="value-kicker">Estimated value · USD</p>
-            <p id="value-price" class="value-price">—</p>
-            <h3 id="value-identity" tabindex="-1"></h3>
-            <p id="value-method" class="hint"></p>
-          </div>
-          <button id="value-add-sale" type="button">Add a sold comp</button>
-        </div>
-
-        <dl id="value-averages" class="stats market-stats" hidden>
-          <div><dt>1-day sale avg</dt><dd id="value-day">—</dd></div>
-          <div><dt>7-day sale avg</dt><dd id="value-week">—</dd></div>
-          <div><dt>30-day sale avg</dt><dd id="value-month">—</dd></div>
-        </dl>
-        <p id="value-fx" class="hint" hidden></p>
-
-        <div class="guide-analytics">
-          <div>
-            <h3>Price history</h3>
-            <div class="plot guide-plot">
-              <canvas id="guide-chart" role="img" aria-describedby="guide-history-note" hidden></canvas>
-            </div>
-            <p id="guide-history-note" class="hint"></p>
-            <details class="chart-data" id="guide-history-data" hidden>
-              <summary>View chart data</summary>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th scope="col">Date</th><th scope="col">Value (USD)</th></tr></thead>
-                  <tbody id="guide-history-rows"></tbody>
-                </table>
-              </div>
-            </details>
-          </div>
-          <div>
-            <h3>Latest saved sales</h3>
-            <p id="value-sales-empty" class="hint">Save matching sale records to compare individual prices and dates.</p>
-            <div id="value-sales-table" class="table-wrap" hidden>
-              <table>
-                <thead><tr><th scope="col">Date</th><th scope="col">Sale (USD)</th><th scope="col">Source</th></tr></thead>
-                <tbody id="value-sales"></tbody>
-              </table>
-            </div>
-            <h3 class="archive-heading">Check sold prices at the source</h3>
-            <div id="archive-links" class="archive-links"></div>
-            <p class="hint">These links open marketplace searches and archives. You can add exact completed sales to this guide.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="market" class="market-grid" aria-label="Cardmarket data">
-      <div class="panel history-panel">
-        <div class="panel-heading">
-          <h2>Price history</h2>
-          <label class="compact-control">Range
-            <select id="market-range">
-              <option value="30">30 days</option>
-              <option value="90">90 days</option>
-              <option value="365">1 year</option>
-            </select>
-          </label>
-        </div>
-        <label class="product-control">Tracked card
-          <select id="market-card" disabled><option>Loading cards…</option></select>
-        </label>
-        <p id="card-identity" class="card-identity"></p>
-        <dl class="stats market-stats">
-          <div><dt>1-day avg</dt><dd id="market-day">—</dd></div>
-          <div><dt>7-day avg</dt><dd id="market-week">—</dd></div>
-          <div><dt>30-day avg</dt><dd id="market-month">—</dd></div>
-        </dl>
-        <p id="market-rate" class="hint"></p>
-        <div class="plot">
-          <canvas id="market-chart" role="img" aria-label="Historical Cardmarket sale prices in US dollars" aria-describedby="market-chart-note" hidden></canvas>
-          <p id="market-chart-empty" class="plot-empty">Loading price history…</p>
-        </div>
-        <p id="market-chart-note" class="hint">Daily snapshots of Cardmarket’s 7-day average sale price in USD.</p>
-        <details class="chart-data" id="market-series" hidden>
-          <summary>View chart data</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">Snapshot date</th><th scope="col">7-day average</th></tr></thead>
-              <tbody id="market-points"></tbody>
-            </table>
           </div>
         </details>
-      </div>
+      </form>
 
-      <div id="rankings" class="panel rankings-panel">
-        <h2>Market rankings</h2>
-        <p class="hint">Tracks selected singles. Change compares the 7-day sale average with the 30-day average. Prices are in USD.</p>
-        <div class="controls filter-controls">
-          <label>Market
-            <select id="market-game" disabled><option>Loading markets…</option></select>
-          </label>
-          <label>Rank by
-            <select id="market-order">
-              <option value="high">Change ↓</option>
-              <option value="low">Change ↑</option>
-              <option value="value">30-day avg ↓</option>
-            </select>
-          </label>
-          <label class="search-control">Find a card
-            <input id="market-search" type="search" placeholder="Name, set, or Cardmarket ID" maxlength="100">
-          </label>
-        </div>
-        <p id="ranking-count" class="hint" aria-live="polite"></p>
-        <div class="table-wrap rankings-table" tabindex="0" aria-label="Scrollable market ranking table">
-          <table>
-            <thead><tr><th scope="col">#</th><th scope="col">Card</th><th scope="col" class="numeric">7-day avg</th><th scope="col" class="numeric">30-day avg</th><th scope="col" class="numeric">Change</th></tr></thead>
-            <tbody id="market-rankings"><tr><td colspan="5">Loading rankings…</td></tr></tbody>
-          </table>
-        </div>
+      <div class="scan-actions">
+        <label class="file-button scan-button">
+          <input id="scan-camera" type="file" accept="image/*" capture="environment" aria-label="Scan card with camera">
+          <span>Scan card</span>
+        </label>
+        <label class="file-button scan-button">
+          <input id="scan-upload" type="file" accept="image/*" aria-label="Upload card photo">
+          <span>Upload photo</span>
+        </label>
+      </div>
+      <p class="hint">Photos are read on your device.</p>
+      <p id="scan-status" class="hint" role="status"></p>
+      <div class="scan-result">
+        <canvas id="scan-preview" role="img" aria-label="Selected card photo" hidden></canvas>
+        <details id="scan-text" hidden>
+          <summary>View scan text</summary>
+          <pre id="scan-reading"></pre>
+        </details>
       </div>
     </section>
 
-    <section id="collection" class="collection" aria-labelledby="collection-heading">
-      <div class="section-heading">
-        <h2 id="collection-heading">My collection</h2>
-        <p>Your USD records stay in this browser. Use a consistent card identity that includes the set, card number, parallel and grade.</p>
+    <p id="lookup-status" class="lookup-status" role="status"></p>
+    <details id="matching-cards" class="panel match-panel" hidden open>
+      <summary>Matching cards <span id="match-count" class="hint"></span></summary>
+      <div id="guide-matches" class="guide-matches" aria-label="Matching cards"></div>
+    </details>
+
+    <article id="card-sales" class="panel result-panel" aria-labelledby="result-title" hidden>
+      <div class="card-header">
+        <img id="result-image" width="76" height="106" alt="" referrerpolicy="no-referrer" hidden>
+        <div class="card-heading">
+          <h2 id="result-title" tabindex="-1"></h2>
+          <p id="result-edition" class="hint"></p>
+        </div>
+        <label id="range-control" class="range-control">Sale dates
+          <select id="sales-range">
+            <option value="all">All dates</option>
+            <option value="30">Past 30 days</option>
+            <option value="90">Past 90 days</option>
+            <option value="365">Past year</option>
+          </select>
+        </label>
       </div>
-      <dl id="metrics" class="stats collection-stats"></dl>
-      <div class="collection-grid">
-        <section class="panel" aria-labelledby="collection-chart-title">
-          <div class="panel-heading">
-            <h3 id="collection-chart-title">My sold-price history</h3>
-            <label class="compact-control">Range
-              <select id="collection-range">
-                <option value="90">90 days</option>
-                <option value="30">30 days</option>
-                <option value="365">1 year</option>
-                <option value="all">All time</option>
-              </select>
-            </label>
-          </div>
-          <label class="product-control">Card
-            <select id="collection-card" disabled><option>No sold comps</option></select>
-          </label>
+
+      <section class="result-section" aria-labelledby="completed-sales-heading">
+        <div class="section-heading">
+          <h3 id="completed-sales-heading">Completed sales</h3>
+          <p id="sale-count" class="hint" aria-live="polite"></p>
+        </div>
+        <p id="sales-empty" class="empty-message" hidden></p>
+        <div id="sales-table-wrap" class="table-wrap" tabindex="0" aria-label="Completed sales table" hidden>
+          <table>
+            <thead><tr><th scope="col">Sale date</th><th scope="col" class="numeric">Price (USD)</th><th scope="col">Source</th></tr></thead>
+            <tbody id="sales-table"></tbody>
+          </table>
+        </div>
+        <div id="sales-pages" class="pagination" hidden>
+          <button id="previous-sales" type="button">Previous</button>
+          <span id="sales-page" class="hint" aria-live="polite"></span>
+          <button id="next-sales" type="button">Next</button>
+        </div>
+        <div id="completed-history" class="history" hidden>
+          <h4>Price history</h4>
           <div class="plot">
-            <canvas id="collection-chart" role="img" aria-label="Historical sale prices from your records in US dollars" aria-describedby="collection-chart-note" hidden></canvas>
-            <p id="collection-chart-empty" class="plot-empty">Add a sold comp to start charting prices.</p>
+            <canvas id="sales-chart" role="img" aria-describedby="sales-chart-note"></canvas>
           </div>
-          <p id="collection-chart-note" class="hint">Daily median of the completed sales you record.</p>
-          <details class="chart-data" id="collection-series" hidden>
+          <p id="sales-chart-note" class="hint">Daily median of the completed sales shown for this date range.</p>
+          <details class="chart-data">
             <summary>View chart data</summary>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Sale date</th><th scope="col">Median</th><th scope="col">Sales</th></tr></thead>
-                <tbody id="collection-points"></tbody>
+                <thead><tr><th scope="col">Date</th><th scope="col" class="numeric">Median (USD)</th><th scope="col" class="numeric">Sales</th></tr></thead>
+                <tbody id="sales-history-rows"></tbody>
               </table>
             </div>
           </details>
-        </section>
+        </div>
+      </section>
 
-        <section class="panel" aria-labelledby="record-heading">
-          <h3 id="record-heading">Add a record</h3>
-          <form id="entry" class="controls record-form">
-            <label class="wide">Card identity
-              <input name="card" placeholder="e.g. 2024 Topps Chrome #100 · Refractor · PSA 10" required maxlength="250">
-            </label>
-            <label>Record type
-              <select name="type"><option value="sale">Sold comp</option><option value="owned">Owned card</option></select>
-            </label>
-            <label>Date <input name="date" type="date" required></label>
-            <label>Price (USD) <input name="price" type="number" min="0.01" step="0.01" required></label>
-            <label>Source or reference <input name="source" required maxlength="300"></label>
-            <div class="wide"><button class="primary" type="submit">Add record</button></div>
-          </form>
-          <div class="backup-actions">
-            <button id="export" type="button">Export backup</button>
-            <label class="file-label">Import backup
-              <input id="import" type="file" accept=".json,application/json">
-            </label>
+      <section class="result-section archives" aria-labelledby="archives-heading">
+        <h3 id="archives-heading">Check marketplace archives</h3>
+        <div id="archive-links" class="archive-links"></div>
+      </section>
+
+      <section id="market-reference" class="result-section" aria-labelledby="market-heading" hidden>
+        <h3 id="market-heading">Cardmarket sale averages</h3>
+        <p id="market-reference-date" class="hint"></p>
+        <dl class="stats">
+          <div><dt>1 day</dt><dd id="market-day">—</dd></div>
+          <div><dt>7 days</dt><dd id="market-week">—</dd></div>
+          <div><dt>30 days</dt><dd id="market-month">—</dd></div>
+        </dl>
+        <div id="market-history" class="history" hidden>
+          <h4>History of 7-day averages</h4>
+          <div class="plot">
+            <canvas id="market-chart" role="img" aria-describedby="market-chart-note"></canvas>
           </div>
-          <p id="status" class="hint" role="status"></p>
-          <details class="comp-import">
-            <summary>Import sold comps from CSV</summary>
-            <p class="hint">Use columns <code>card,date,price,source</code> with USD amounts and YYYY-MM-DD dates. Optional columns are <code>url,currency</code>.</p>
-            <label class="file-label">Choose USD sales CSV
-              <input id="comp-import" type="file" accept=".csv,text/csv">
-            </label>
-            <p id="comp-import-status" class="hint" role="status"></p>
+          <p id="market-chart-note" class="hint"></p>
+          <details class="chart-data">
+            <summary>View chart data</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Snapshot</th><th scope="col" class="numeric">7-day average (USD)</th></tr></thead>
+                <tbody id="market-history-rows"></tbody>
+              </table>
+            </div>
           </details>
-        </section>
+        </div>
+        <p class="source-note">
+          <a href="https://www.cardmarket.com/en/Pokemon/Data/Price-Guide">Cardmarket Price Guide</a>
+          <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">ECB exchange rates</a>
+        </p>
+      </section>
 
-        <section class="panel" aria-labelledby="movers-heading">
-          <h3 id="movers-heading">My market movers</h3>
-          <p class="hint">Last 30 days versus the prior 30, ranked by median sale-price change. Each period needs two sales.</p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">Card</th><th scope="col" class="numeric">Median</th><th scope="col" class="numeric">Change</th><th scope="col" class="numeric">Sales</th></tr></thead>
-              <tbody id="movers"></tbody>
-            </table>
-          </div>
-        </section>
+    </article>
 
-        <section class="panel" aria-labelledby="resale-heading">
-          <h3 id="resale-heading">Resale calculator</h3>
-          <form id="calc" class="controls record-form">
-            <label>Purchase cost <input name="cost" type="number" min="0" step="0.01" required></label>
-            <label>Expected sale <input name="sale" type="number" min="0" step="0.01" required></label>
-            <label>Fee (%) <input name="fee" type="number" min="0" max="100" step="0.01" value="13.25" required></label>
-            <label>Other costs <input name="other" type="number" min="0" step="0.01" value="0" required></label>
-            <div class="wide"><button class="primary" type="submit">Calculate</button></div>
-          </form>
-          <p id="profit" role="status"></p>
-        </section>
-
-        <section class="panel records-panel" aria-labelledby="records-heading">
-          <div class="panel-heading">
-            <h3 id="records-heading">Records</h3>
-            <label class="compact-control">Filter records
-              <input id="search" type="search" placeholder="Find a card">
-            </label>
-          </div>
-          <div class="table-wrap" tabindex="0" aria-label="Scrollable collection records table">
-            <table>
-              <thead><tr><th scope="col">Card</th><th scope="col">Type</th><th scope="col">Date</th><th scope="col" class="numeric">Price</th><th scope="col">Source</th><th scope="col">Action</th></tr></thead>
-              <tbody id="records"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <footer>
-      <a href="/cardscout/">CardScout deal board</a>
-      <span>Hobby Reserve Collectibles</span>
+    <footer class="search-footer">
+      <details class="import-panel">
+        <summary>Import sale history</summary>
+        <p class="hint">Search your completed sales by importing a USD CSV with <code>card,date,price,source</code> and optional <code>url,currency</code>, or an existing CardScout JSON backup.</p>
+        <label class="file-button">
+          <input id="comp-import" type="file" accept=".csv,.json,text/csv,application/json" aria-label="Import completed sales">
+          <span>Choose a file</span>
+        </label>
+        <p id="comp-import-status" class="hint" role="status"></p>
+      </details>
     </footer>
   </main>
 </body>

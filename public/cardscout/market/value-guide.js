@@ -1,11 +1,14 @@
-import { collectionHistory, localDay, marketHistory, withinRange } from "./analytics.js";
+import { localDay, marketHistory, saleHistory } from "./analytics.js";
 import { priceChart } from "./chart.js";
 import { referenceRate, toUsd, usd } from "./currency.js";
-import { auctionLinks, cardNumber, exactSales, identityFor, localCandidates, valueFromSales, webUrl } from "./guide-model.js";
+import {
+  auctionLinks, exactSales, identityFor, localCandidates, readSearchQuery, salesInRange, webUrl,
+} from "./guide-model.js";
 import { getPokemon, searchPokemon } from "./pokemon.js";
 import { readCardText, scanPhoto } from "./scan.js";
 
 const get = id => document.getElementById(id);
+const SALES_PER_PAGE = 20;
 
 function sourceLink(label, url) {
   const link = document.createElement("a");
@@ -16,204 +19,212 @@ function sourceLink(label, url) {
   return link;
 }
 
-function addCells(table, values) {
+function appendRow(table, values) {
   const row = table.insertRow();
-  for (const value of values) {
+  for (const [index, value] of values.entries()) {
     const cell = row.insertCell();
+    if (index === 1 || typeof value === "number") cell.className = "numeric";
     if (value instanceof Node) cell.append(value);
     else cell.textContent = value;
   }
 }
 
-function marketFor(selection, markets) {
-  const tracked = markets.get(selection.marketId)?.cards.find(card => card.id === selection.card?.id);
-  return tracked ?? selection.card;
+function dateLabel(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-function snapshotUsd(card, rates) {
-  if (!card) return null;
-  const [date, day, week, month] = card.series.at(-1);
-  const reference = referenceRate(rates, date);
-  return {
-    date, reference, day: toUsd(day, reference), week: toUsd(week, reference), month: toUsd(month, reference),
-  };
-}
-
-function unitPrice(value) {
+function formatPrice(value) {
   return value === null ? "—" : usd.format(value);
 }
 
-export function makePriceGuide(state) {
+export function makeCardSearch(state, marketReady) {
   const lookup = get("card-lookup");
-  const matches = get("guide-matches");
-  const option = get("guide-confirm");
-  const valuePanel = get("guide-value");
   const status = get("lookup-status");
-  const valueChart = priceChart(get("guide-chart"), "USD");
+  const matches = get("guide-matches");
+  const matchPanel = get("matching-cards");
+  const resultPanel = get("card-sales");
+  const range = get("sales-range");
   const inputs = ["scan-camera", "scan-upload"].map(get);
-  let sequence = 0;
-  let selection = null;
-  let priced = null;
+  const drawSales = priceChart(get("sales-chart"), "USD");
+  const drawMarket = priceChart(get("market-chart"), "USD", { daily: true });
+  let request = 0;
+  let page = 0;
+  let selected;
+  let lastQuery;
   let scanning = false;
 
-  function renderResult() {
-    if (!priced) return;
-    const { markets, rates, records } = state();
-    const { card, variant } = priced;
-    const identity = identityFor(card, variant);
-    const saved = exactSales(records, identity);
-    const estimate = valueFromSales(saved);
-    const raw = !variant || /^(raw|ungraded)$/i.test(variant);
-    const market = raw ? marketFor(card, markets) : null;
-    const snapshot = snapshotUsd(market, rates);
-    const baseline = snapshot?.week ?? snapshot?.month ?? snapshot?.day ?? null;
-    get("value-identity").textContent = identity;
-    get("value-price").textContent = unitPrice(estimate?.price ?? baseline);
-    get("value-method").textContent = estimate
-      ? `Median of ${estimate.count} exact-match saved ${estimate.count === 1 ? "sale" : "sales"} in the last 90 days.`
-      : baseline !== null
-        ? `Cardmarket ${snapshot.week !== null ? "7-day" : snapshot.month !== null ? "30-day" : "1-day"} average sale price for this print, as of ${snapshot.date}.`
-        : "A price appears when an exact completed sale or a published sale average is available.";
-    valuePanel.hidden = false;
+  function renderSales(sales, identity) {
+    const visible = salesInRange(sales, range.value);
+    const total = visible.length;
+    const pages = Math.max(1, Math.ceil(total / SALES_PER_PAGE));
+    page = Math.min(page, pages - 1);
+    const beginning = page * SALES_PER_PAGE;
+    const end = Math.min(beginning + SALES_PER_PAGE, total);
+    get("sale-count").textContent = dateLabel(total, "sale");
+    get("sales-empty").hidden = total > 0;
+    get("sales-empty").textContent = sales.length
+      ? "No completed sales in this date range."
+      : "No individual completed sales for this match are available in CardScout.";
+    get("sales-table-wrap").hidden = !total;
+    get("sales-pages").hidden = pages <= 1;
+    get("sales-page").textContent = `${beginning + 1}–${end} of ${total}`;
+    get("previous-sales").disabled = page === 0;
+    get("next-sales").disabled = page >= pages - 1;
 
-    const stats = get("value-averages");
-    stats.hidden = baseline === null;
-    if (snapshot) {
-      for (const period of ["day", "week", "month"]) {
-        get(`value-${period}`).textContent = unitPrice(snapshot[period]);
-      }
-    }
-    get("value-fx").hidden = baseline === null;
-    if (snapshot?.reference) {
-      get("value-fx").textContent = `Cardmarket reference · ECB rate ${snapshot.reference.day} · US$${snapshot.reference.rate} per €1`;
-    }
-
-    const rows = get("value-sales");
-    rows.replaceChildren();
-    get("value-sales-empty").hidden = Boolean(saved.length);
-    get("value-sales-table").hidden = !saved.length;
-    for (const sale of saved.slice(0, 12)) {
+    const table = get("sales-table");
+    table.replaceChildren();
+    for (const sale of visible.slice(beginning, end)) {
       const url = webUrl(sale.url) ?? webUrl(sale.source);
-      addCells(rows, [sale.date, usd.format(sale.price), url ? sourceLink(sale.source, url) : sale.source]);
+      appendRow(table, [sale.date, usd.format(sale.price), url ? sourceLink(sale.source, url) : sale.source]);
     }
-    get("archive-links").replaceChildren(...auctionLinks(identity).map(([label, url]) => sourceLink(label, url)));
 
-    const marketPoints = market ? marketHistory(market)
-      .map(point => ({ ...point, price: toUsd(point.price, referenceRate(rates, point.date)) })) : [];
-    const privatePoints = withinRange(collectionHistory(saved), localDay(), 365);
-    const history = privatePoints.length ? privatePoints : marketPoints;
-    const usable = history.filter(point => point.price !== null);
-    const canvas = get("guide-chart");
-    canvas.hidden = usable.length === 0;
-    get("guide-history-note").textContent = usable.length === 0
-      ? "Add an exact completed sale to start the price history."
-      : privatePoints.length ? "Daily median of your exact-match sales in the last year."
-        : `Cardmarket’s 7-day sale averages in USD · ${usable.length} saved ${usable.length === 1 ? "snapshot" : "snapshots"}.`;
-    get("guide-history-data").hidden = usable.length === 0;
-    get("guide-history-rows").replaceChildren();
-    if (usable.length) {
-      canvas.setAttribute("aria-label", `${identity} price history in US dollars`);
-      for (const point of usable) addCells(get("guide-history-rows"), [point.date, usd.format(point.price)]);
-      valueChart(history);
+    const history = saleHistory(visible);
+    get("completed-history").hidden = history.length === 0;
+    const historyRows = get("sales-history-rows");
+    historyRows.replaceChildren();
+    if (history.length > 0) {
+      get("sales-chart").setAttribute("aria-label", `${identity} completed-sale price history in USD`);
+      for (const point of history) appendRow(historyRows, [point.date, usd.format(point.price), point.count]);
+      drawSales(history);
     }
   }
 
-  function showIdentity(candidate, variant) {
-    selection = { card: candidate, variant };
-    option.hidden = false;
-    get("confirm-name").textContent = identityFor(candidate, variant);
-    get("confirm-edition").textContent = [candidate.subtitle, candidate.print].filter(Boolean).join(" · ");
-    const image = get("confirm-image");
-    image.hidden = !candidate.image;
-    if (candidate.image) {
+  function renderMarket(candidate, variant, rates, markets) {
+    const tracked = markets.get(candidate.marketId)?.cards.find(card => card.id === candidate.card?.id);
+    const raw = !variant || /^(raw|ungraded)$/i.test(variant);
+    const card = raw ? tracked ?? candidate.card : null;
+    const section = get("market-reference");
+    section.hidden = true;
+    if (!card) return;
+    const [date, day, week, month] = card.series.at(-1);
+    const reference = referenceRate(rates, date);
+    if (!reference || [day, week, month].every(price => price === null)) return;
+    section.hidden = false;
+    get("market-reference-date").textContent = `Snapshot ${date} · USD conversion source date ${reference.day}`;
+    get("market-day").textContent = formatPrice(toUsd(day, reference));
+    get("market-week").textContent = formatPrice(toUsd(week, reference));
+    get("market-month").textContent = formatPrice(toUsd(month, reference));
+
+    const today = localDay();
+    const endDay = date < today ? today : date;
+    const points = salesInRange(marketHistory(card), range.value, endDay)
+      .map(point => ({ ...point, price: toUsd(point.price, referenceRate(rates, point.date)) }));
+    const priced = points.filter(point => point.price !== null);
+    get("market-history").hidden = priced.length === 0;
+    const rows = get("market-history-rows");
+    rows.replaceChildren();
+    if (priced.length) {
+      get("market-chart-note").textContent = `${dateLabel(priced.length, "snapshot")} in USD using the exchange rate for each date.`;
+      get("market-chart").setAttribute("aria-label", `${candidate.name} historical Cardmarket averages in USD`);
+      for (const point of priced) appendRow(rows, [point.date, usd.format(point.price)]);
+      drawMarket(points);
+    }
+  }
+
+  function renderSelection() {
+    if (!selected) return;
+    const { candidate, variant } = selected;
+    const { markets, rates, records } = state();
+    const identity = identityFor(candidate, variant);
+    const sales = exactSales(records, identity);
+    get("result-title").textContent = candidate.name;
+    get("result-edition").textContent = candidate.kind === "saved" ? "From saved sales"
+      : [candidate.edition, variant, candidate.print].filter(Boolean).join(" · ");
+    const image = get("result-image");
+    if (candidate.image && image.getAttribute("src") !== candidate.image) {
       image.src = candidate.image;
-      image.alt = `${candidate.name} reference card`;
-    } else {
+      image.alt = `${candidate.name} card reference`;
+      image.hidden = false;
+    } else if (!candidate.image) {
       image.removeAttribute("src");
+      image.hidden = true;
+    }
+    resultPanel.hidden = false;
+    get("archive-links").replaceChildren(...auctionLinks(identity).map(([label, url]) => sourceLink(label, url)));
+    renderSales(sales, identity);
+    renderMarket(candidate, variant, rates, markets);
+    get("range-control").hidden = sales.length === 0 && get("market-reference").hidden;
+  }
+
+  async function choose(candidate, query) {
+    const id = ++request;
+    try {
+      status.textContent = candidate.kind === "pokemon" ? "Checking the card edition…" : "";
+      const detail = candidate.kind === "pokemon" ? await getPokemon(candidate) : candidate;
+      if (id !== request) return;
+      selected = { candidate: detail, variant: query.variant };
+      page = 0;
+      range.value = "all";
+      status.textContent = "";
+      matchPanel.open = false;
+      renderSelection();
+      resultPanel.scrollIntoView({ block: "nearest" });
+      get("result-title").focus({ preventScroll: true });
+    } catch {
+      if (id === request) status.textContent = "This edition could not be loaded. Try the match again or check the marketplace archives.";
     }
   }
 
-  function resultButton(candidate, query) {
-    const button = document.createElement("button");
-    const detail = document.createElement("small");
-    button.className = "guide-match";
-    button.type = "button";
-    button.textContent = candidate.name;
-    detail.textContent = [candidate.edition, candidate.subtitle].filter(Boolean).join(" · ");
-    button.append(detail);
-    button.addEventListener("click", async () => {
-      const id = ++sequence;
-      selection = null;
-      priced = null;
-      option.hidden = true;
-      valuePanel.hidden = true;
-      const options = Array.from(matches.querySelectorAll("button"));
-      options.forEach(control => { control.disabled = true; });
-      try {
-        status.textContent = candidate.kind === "pokemon" ? "Checking the exact Pokémon edition…" : "";
-        const confirmed = candidate.kind === "pokemon" ? await getPokemon(candidate) : candidate;
-        if (id !== sequence) return;
-        status.textContent = "";
-        showIdentity(confirmed, query.variant);
-        get("show-card-value").focus({ preventScroll: true });
-        option.scrollIntoView({ block: "nearest" });
-      } catch {
-        if (id !== sequence) return;
-        status.textContent = "The catalog could not verify this edition. Try again or use your entered details.";
-      } finally {
-        options.forEach(control => { control.disabled = false; });
-      }
-    });
-    return button;
+  function drawMatches(candidates, query) {
+    matches.replaceChildren();
+    get("match-count").textContent = candidates.length ? `(${candidates.length})` : "";
+    const archiveQuery = query.name || query.number ? {
+      name: query.name || `Card #${query.number}`,
+      edition: query.name && query.number ? `#${query.number}` : "",
+      caption: "Search marketplaces for these details", kind: "archive",
+    } : null;
+    for (const candidate of archiveQuery ? [...candidates, archiveQuery] : candidates) {
+      const button = document.createElement("button");
+      const detail = document.createElement("small");
+      button.type = "button";
+      button.className = candidate.kind === "archive" ? "guide-match archive-match" : "guide-match";
+      button.textContent = candidate.caption ?? candidate.name;
+      detail.textContent = [candidate.name !== button.textContent ? candidate.name : "",
+        candidate.edition, candidate.subtitle].filter(Boolean).join(" · ");
+      button.append(detail);
+      button.addEventListener("click", () => choose(candidate, query));
+      matches.append(button);
+    }
+    matchPanel.hidden = !matches.children.length;
+    matchPanel.open = !matchPanel.hidden;
   }
 
-  async function search() {
-    const query = Object.fromEntries(Array.from(new FormData(lookup), ([key, value]) => [key, value.trim()]));
-    query.number = cardNumber(query.number);
+  async function search(query, trackedOnly = false) {
     if (!query.name && !query.number) {
       status.textContent = "Enter a card name or number.";
       return;
     }
-    const id = ++sequence;
-    selection = null;
-    priced = null;
-    option.hidden = true;
-    valuePanel.hidden = true;
-    matches.replaceChildren();
-    status.textContent = "Searching for matching cards…";
-    const { markets, records } = state();
-    const local = localCandidates(markets, records, query).slice(0, 15);
+    lastQuery = { query, trackedOnly };
+    const id = ++request;
+    selected = undefined;
+    resultPanel.hidden = true;
+    const initial = state();
+    drawMatches(localCandidates(initial.markets, initial.records, query), query);
+    const pokemon = !trackedOnly && !/^(OP|ST|EB|PRB)\d{2}-\d{3}$/i.test(query.number)
+      && !/\b(topps|panini|bowman|donruss|upper deck|fleer|prizm)\b/i.test(query.name);
+    status.textContent = pokemon ? "Searching the Pokémon catalog…" : "";
     let remote = { cards: [], count: 0 };
-    let remoteError = false;
-    if (query.catalog === "pokemon" && !/^(OP|ST|EB|PRB)\d{2}-\d{3}$/i.test(query.number)) {
+    let catalogAvailable = true;
+    await Promise.all([marketReady, (async () => {
+      if (!pokemon) return;
       try {
         remote = await searchPokemon(query);
       } catch {
-        remoteError = true;
+        catalogAvailable = false;
       }
-    }
-    if (id !== sequence) return;
-    const typed = {
-      name: query.name, edition: query.number ? `#${query.number}` : "",
-      subtitle: "Use these details to check your sales and open marketplace searches",
-      kind: "typed",
-    };
-    for (const candidate of [...local, ...remote.cards]) matches.append(resultButton(candidate, query));
-    if (query.name) {
-      const custom = resultButton(typed, query);
-      custom.classList.add("typed-match");
-      custom.firstChild.textContent = "Use entered details";
-      matches.append(custom);
-    }
-    const count = local.length + remote.cards.length;
-    status.textContent = count
-      ? `Choose the exact card (${count} ${count === 1 ? "match" : "matches"} shown).${remote.count > 15 ? " Add a card number to narrow the results." : ""}`
-      : query.name ? "Choose the entered details to check your sales and compare marketplace results."
-        : "Enter the card name to help match the scanned number.";
-    if (remoteError) status.textContent += " Pokémon catalog search is temporarily unavailable.";
+    })()]);
+    if (id !== request) return;
+    const current = state();
+    const cards = [...localCandidates(current.markets, current.records, query), ...remote.cards];
+    drawMatches(cards, query);
+    status.textContent = cards.length
+      ? "Choose the matching edition and grade."
+      : "Check marketplace archives using your search.";
+    if (remote.count > remote.cards.length) status.textContent += " Add a card number to narrow matches.";
+    if (!catalogAvailable) status.textContent += " Pokémon catalog search is temporarily unavailable.";
   }
 
-  async function identify(event) {
+  async function scan(event) {
     const input = event.currentTarget;
     const file = input.files[0];
     input.value = "";
@@ -221,32 +232,37 @@ export function makePriceGuide(state) {
     const scanStatus = get("scan-status");
     const preview = get("scan-preview");
     const text = get("scan-text");
+    const id = ++request;
+    selected = undefined;
+    resultPanel.hidden = true;
+    matchPanel.hidden = true;
+    status.textContent = "";
     scanning = true;
     inputs.forEach(control => { control.disabled = true; });
-    scanStatus.textContent = "Loading the scan engine and reading the photo…";
+    scanStatus.textContent = "Reading the card photo…";
     text.hidden = true;
     preview.hidden = true;
     try {
       const { fullText, heading } = await scanPhoto(file, preview, progress => {
-        scanStatus.textContent = `Reading card text · ${progress}%`;
+        if (id === request) scanStatus.textContent = `Reading card text · ${progress}%`;
       });
-      const stateNow = state();
-      const names = [...stateNow.markets.values()].flatMap(market => market.cards.map(card => card.name));
+      if (id !== request) return;
+      const names = [...state().markets.values()].flatMap(market => market.cards.map(card => card.name));
       const detected = readCardText(fullText, names, heading);
       const foundText = [heading.trim(), fullText.trim()].filter(Boolean).join("\n");
       get("scan-reading").textContent = foundText;
       text.hidden = !foundText;
-      for (const field of ["name", "number", "variant", "catalog"]) lookup.elements.namedItem(field).value = detected[field];
-      if (detected.name || detected.number) {
-        scanStatus.textContent = detected.name
-          ? "Review the scan details, then choose the exact card from the matches."
-          : "Card number detected. Confirm the name and edition from the matches.";
-        await search();
-      } else {
-        scanStatus.textContent = "Enter the card name. Scan text is available below when the photo contains readable details.";
+      for (const field of ["name", "number", "variant"]) lookup.elements.namedItem(field).value = detected[field];
+      get("search-filters").open = Boolean(detected.number || detected.variant);
+      if (!detected.name && !detected.number) {
+        scanStatus.textContent = "Enter the card name or number to search.";
+        return;
       }
+      scanStatus.textContent = detected.name ? "Check the scanned details and choose your card."
+        : "Card number found. Choose the matching edition.";
+      await search(detected, detected.catalog === "tracked");
     } catch (error) {
-      scanStatus.textContent = error.message || "The scan could not finish. Search by card name or choose another photo.";
+      if (id === request) scanStatus.textContent = error.message || "Enter the card name or try a clearer photo.";
     } finally {
       scanning = false;
       inputs.forEach(control => { control.disabled = false; });
@@ -255,27 +271,29 @@ export function makePriceGuide(state) {
 
   lookup.addEventListener("submit", event => {
     event.preventDefault();
-    search();
+    get("scan-status").textContent = "";
+    const query = readSearchQuery(Object.fromEntries(new FormData(lookup)));
+    search(query);
   });
-  for (const input of inputs) input.addEventListener("change", identify);
-  lookup.elements.namedItem("variant").addEventListener("input", event => {
-    if (selection) showIdentity(selection.card, event.currentTarget.value.trim());
+  for (const input of inputs) input.addEventListener("change", scan);
+  get("result-image").addEventListener("error", event => { event.currentTarget.hidden = true; });
+  range.addEventListener("change", () => {
+    page = 0;
+    renderSelection();
   });
-  get("show-card-value").addEventListener("click", () => {
-    if (!selection) return;
-    priced = selection;
-    renderResult();
-    get("value-identity").focus({ preventScroll: true });
-    valuePanel.scrollIntoView({ block: "nearest" });
+  get("previous-sales").addEventListener("click", () => {
+    page = Math.max(0, page - 1);
+    renderSelection();
   });
-  get("value-add-sale").addEventListener("click", () => {
-    if (!priced) return;
-    const entry = get("entry");
-    entry.elements.namedItem("type").value = "sale";
-    const field = entry.elements.namedItem("card");
-    field.value = identityFor(priced.card, priced.variant);
-    field.focus();
+  get("next-sales").addEventListener("click", () => {
+    page++;
+    renderSelection();
   });
 
-  return renderResult;
+  return {
+    refresh() {
+      if (selected) renderSelection();
+      else if (lastQuery) search(lastQuery.query, lastQuery.trackedOnly);
+    },
+  };
 }
