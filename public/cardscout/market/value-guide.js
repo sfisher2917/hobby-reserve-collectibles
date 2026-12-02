@@ -260,7 +260,7 @@ export function makeCardSearch(state, marketReady) {
       }
       scanStatus.textContent = detected.name ? "Check the scanned details and choose your card."
         : "Card number found. Choose the matching edition.";
-      await search(detected, detected.catalog === "tracked");
+      search(detected, detected.catalog === "tracked");
     } catch (error) {
       if (id === request) scanStatus.textContent = error.message || "Enter the card name or try a clearer photo.";
     } finally {
