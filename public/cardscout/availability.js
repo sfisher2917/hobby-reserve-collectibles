@@ -30,13 +30,13 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-inception-football-hobby-box": {
-    "asking": 339.95,
-    "checked": "2026-11-30",
+    "asking": 379.95,
+    "checked": "2026-12-02",
     "status": "listed"
   },
   "2026-topps-museum-collection-baseball-hobby-box": {
-    "asking": 639.95,
-    "checked": "2026-11-17",
+    "asking": 649.95,
+    "checked": "2026-12-02",
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
@@ -75,13 +75,13 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "select-h2": {
-    "asking": 139.95,
-    "checked": "2026-11-29",
+    "asking": 154.95,
+    "checked": "2026-12-02",
     "status": "listed"
   },
   "prizm-hobby": {
-    "asking": 839.95,
-    "checked": "2026-11-30",
+    "asking": 929.95,
+    "checked": "2026-12-02",
     "status": "listed"
   },
   "select-blaster": {
@@ -125,8 +125,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-chrome-football-hobby-box": {
-    "asking": 524.95,
-    "checked": "2026-11-30",
+    "asking": 549.95,
+    "checked": "2026-12-02",
     "status": "listed",
     "releaseDate": "2026-11-18",
     "note": "Released November 18, 2026. Hobby box: 20 packs, 4 cards per pack; 1 autograph per box on average. Exact Dave & Adam’s offer; shipping and tax may apply."
