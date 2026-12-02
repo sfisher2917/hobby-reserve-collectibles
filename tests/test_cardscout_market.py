@@ -1,10 +1,12 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
-from scripts.update_cardscout_market import refresh, sale_average, write_snapshot
+from scripts.update_cardscout_market import exchange_rates, refresh, sale_average, write_snapshot
 
 
 MANIFEST = {"pokemon": {"guide": 6, "category": 51, "cards": [[10, "Pikachu", "Test set"]]}}
@@ -65,6 +67,19 @@ class MarketRefreshTests(unittest.TestCase):
             write_snapshot(output, current)
             self.assertEqual(current, json.loads(output.read_text(encoding="utf-8")))
             self.assertEqual([output], list(Path(directory).iterdir()))
+
+    def test_ecb_rates_are_sorted_and_skip_future_and_expired_rates(self):
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as zipped:
+            zipped.writestr("eurofxref-hist.csv", "Date,USD,JPY,\n"
+                           "2026-12-02,1.2,125,\n2026-12-01,1.0907,124,\n"
+                           "2026-11-30,1.08,123,\n2025-01-01,1.01,122,\n")
+        self.assertEqual(
+            [["2026-11-30", 1.08], ["2026-12-01", 1.0907]],
+            exchange_rates(buffer.getvalue(), date(2026, 12, 1)),
+        )
+        with self.assertRaisesRegex(ValueError, "unavailable or stale"):
+            exchange_rates(buffer.getvalue(), date(2026, 12, 10))
 
     def test_missing_or_unusable_averages_do_not_become_zero_sales(self):
         for invalid in [True, None, -5, 0, "15", float("inf"), 0.001]:

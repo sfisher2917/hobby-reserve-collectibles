@@ -1,18 +1,23 @@
 """Refresh CardScout from Cardmarket's public daily price-guide downloads."""
 
 import argparse
+import csv
 import json
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path(__file__).with_name("cardscout_market_products.json")
 OUTPUT = ROOT / "public/cardscout/market/market-data.json"
 GUIDE_URL = "https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_{}.json"
+FX_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"
 MAX_BYTES = 32 * 1024 * 1024
+MAX_FX_BYTES = 2 * 1024 * 1024
 HISTORY_DAYS = 365
 PRICE_FIELDS = ("avg1", "avg7", "avg30")
 
@@ -80,9 +85,28 @@ def refresh(manifest, previous, load_guide, now):
     return {"version": 1, "markets": markets}
 
 
+def exchange_rates(archive, latest_day):
+    # Keep the full chart window plus the preceding reference days for holidays.
+    cutoff = latest_day - timedelta(days=HISTORY_DAYS + 7)
+    rates = {}
+    with ZipFile(BytesIO(archive)) as zipped:
+        with zipped.open("eurofxref-hist.csv") as source:
+            for row in csv.DictReader(TextIOWrapper(source, encoding="ascii")):
+                day = date.fromisoformat(row["Date"])
+                if cutoff <= day <= latest_day:
+                    rate = float(row["USD"])
+                    if not math.isfinite(rate) or rate <= 0 or day in rates:
+                        raise ValueError("Invalid ECB USD reference rate")
+                    rates[day] = rate
+    if not rates or latest_day - max(rates) > timedelta(days=7):
+        raise ValueError("ECB USD reference rate is unavailable or stale")
+    return [[day.isoformat(), rates[day]] for day in sorted(rates)]
+
+
 def write_snapshot(path, snapshot):
     # Keep a product per line so a refresh has a compact, reviewable diff.
-    lines = ['{"version":1,"markets":[']
+    header = {key: value for key, value in snapshot.items() if key != "markets"}
+    lines = [json.dumps(header, separators=(",", ":"))[:-1] + ',"markets":[']
     for index, market in enumerate(snapshot["markets"]):
         if index:
             lines[-1] += ","
@@ -106,6 +130,7 @@ def write_snapshot(path, snapshot):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, help="Use saved official guides named prices-<id>.json")
+    parser.add_argument("--fx-file", type=Path, help="Use a saved official ECB exchange rate archive")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     previous = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else {}
@@ -116,6 +141,15 @@ def main():
         return download(guide)
 
     snapshot = refresh(manifest, previous, load_guide, datetime.now(timezone.utc))
+    latest_day = max(date.fromisoformat(market["updatedAt"][:10]) for market in snapshot["markets"])
+    if args.fx_file:
+        archive = args.fx_file.read_bytes()
+    else:
+        with urlopen(FX_URL, timeout=30) as response:
+            archive = response.read(MAX_FX_BYTES + 1)
+    if len(archive) > MAX_FX_BYTES:
+        raise ValueError("ECB archive exceeded the download limit")
+    snapshot["usdPerEur"] = exchange_rates(archive, latest_day)
     if snapshot == previous:
         print("CardScout is current.")
         return

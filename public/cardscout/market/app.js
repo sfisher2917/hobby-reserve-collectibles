@@ -3,21 +3,23 @@ import {
   parseMarketFeed, rankMarket, resaleProfit, validRecord, withinRange,
 } from "./analytics.js";
 import { priceChart } from "./chart.js";
+import { parseExchangeRates, referenceRate, toUsd, usd } from "./currency.js";
+import { mergeSoldRecords, readSoldCsv } from "./guide-model.js";
+import { makePriceGuide } from "./value-guide.js";
 
 const get = id => document.getElementById(id);
 const storageKey = "cardscout-market-v1";
-const eur = new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" });
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 1,
 });
 const publicationTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
-const drawMarketChart = priceChart(get("market-chart"), "EUR", { daily: true });
+const drawMarketChart = priceChart(get("market-chart"), "USD", { daily: true });
 const drawCollectionChart = priceChart(get("collection-chart"), "USD");
 
 let markets = new Map();
+let rates = [];
 let records = [];
 try {
   const data = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -25,6 +27,8 @@ try {
 } catch {
   get("status").textContent = "Saved records could not be read.";
 }
+
+const renderValue = makePriceGuide(() => ({ markets, rates, records }));
 
 function tableRow(grid, values) {
   const row = grid.insertRow();
@@ -89,16 +93,21 @@ function renderMarketChart() {
   if (!card) return;
   get("card-identity").textContent = `${card.edition} · Cardmarket #${card.id}`;
   const [snapshot, day, week, month] = card.series.at(-1);
-  get("market-day").textContent = price(day, eur);
-  get("market-week").textContent = price(week, eur);
-  get("market-month").textContent = price(month, eur);
-  const points = withinRange(marketHistory(card), snapshot, Number(get("market-range").value));
+  const reference = referenceRate(rates, snapshot);
+  get("market-day").textContent = price(toUsd(day, reference), usd);
+  get("market-week").textContent = price(toUsd(week, reference), usd);
+  get("market-month").textContent = price(toUsd(month, reference), usd);
+  get("market-rate").textContent = reference
+    ? `ECB rate ${reference.day} · US$${reference.rate} per €1`
+    : "USD reference rate unavailable for this snapshot.";
+  const points = withinRange(marketHistory(card), snapshot, Number(get("market-range").value))
+    .map(point => ({ ...point, price: toUsd(point.price, referenceRate(rates, point.date)) }));
   const samples = points.filter(point => point.price !== null).length;
   const history = samples === 1 ? "One saved snapshot. The chart grows with each daily update."
     : `${samples} saved snapshots in this range.`;
-  get("market-chart-note").textContent = `Cardmarket’s 7-day average sale price in EUR. Snapshot dates use Cardmarket’s calendar. ${history}`;
-  get("market-chart").setAttribute("aria-label", `${card.name} · ${card.edition}, historical sale prices in euros`);
-  renderChart("market", points, drawMarketChart, eur, "No 7-day sale averages for this card in the selected range.");
+  get("market-chart-note").textContent = `Cardmarket’s 7-day sale average in USD at the ECB rate for each snapshot date. ${history}`;
+  get("market-chart").setAttribute("aria-label", `${card.name} · ${card.edition}, historical sale prices in US dollars`);
+  renderChart("market", points, drawMarketChart, usd, "No 7-day sale averages for this card in the selected range.");
 }
 
 function renderMarketRankings() {
@@ -112,6 +121,7 @@ function renderMarketRankings() {
     emptyRow(grid, 5, "No ranked cards match these filters.");
     return;
   }
+  const reference = referenceRate(rates, market.updatedAt.slice(0, 10));
   ranked.forEach(({ card, week, month, change }, index) => {
     const button = document.createElement("button");
     const detail = document.createElement("small");
@@ -127,7 +137,7 @@ function renderMarketRankings() {
       control.focus({ preventScroll: true });
       control.scrollIntoView({ block: "nearest" });
     });
-    tableRow(grid, [index + 1, button, price(week, eur), price(month, eur), changeLabel(change)]);
+    tableRow(grid, [index + 1, button, price(toUsd(week, reference), usd), price(toUsd(month, reference), usd), changeLabel(change)]);
   });
 }
 
@@ -151,9 +161,9 @@ async function loadMarket() {
       cache: "no-cache", signal: AbortSignal.timeout(12_000),
     });
     if (!response.ok) throw new Error(`Feed returned HTTP ${response.status}`);
-    markets = parseMarketFeed(await response.json());
-    setOptions(get("market-game"), Array.from(markets.keys(), id => [id, MARKET_LABELS[id]]), "");
-    renderMarket();
+    const data = await response.json();
+    rates = parseExchangeRates(data.usdPerEur);
+    markets = parseMarketFeed(data);
   } catch {
     get("feed-status").textContent = "Market data is temporarily unavailable.";
     get("retry-market").hidden = false;
@@ -161,7 +171,11 @@ async function loadMarket() {
     const grid = get("market-rankings");
     grid.replaceChildren();
     emptyRow(grid, 5, "Rankings will appear when market data loads.");
+    return;
   }
+  setOptions(get("market-game"), Array.from(markets.keys(), id => [id, MARKET_LABELS[id]]), "");
+  renderMarket();
+  renderValue();
 }
 
 let groups = new Map();
@@ -234,6 +248,7 @@ function renderCollection() {
   }
   if (!stats.movers.length) emptyRow(grid, 4, "No cards have enough sales in both periods.");
   renderRecords();
+  renderValue();
 }
 
 function saveRecords() {
@@ -304,6 +319,31 @@ get("import").addEventListener("change", async event => {
     }
   } catch {
     get("status").textContent = "Could not import this backup. Your current records are still available.";
+  } finally {
+    input.value = "";
+    input.disabled = false;
+  }
+});
+
+get("comp-import").addEventListener("change", async event => {
+  const input = event.currentTarget;
+  const file = input.files[0];
+  if (!file) return;
+  input.disabled = true;
+  const status = get("comp-import-status");
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new Error("Choose a CSV under 2 MB.");
+    const imported = readSoldCsv(await file.text());
+    const additional = mergeSoldRecords(records, imported);
+    if (additional.length) {
+      records.push(...additional);
+      saveRecords();
+    }
+    status.textContent = additional.length
+      ? `Added ${additional.length} completed USD ${additional.length === 1 ? "sale" : "sales"}.`
+      : "All sales in this file are already saved.";
+  } catch (error) {
+    status.textContent = error.message || "The CSV could not be imported.";
   } finally {
     input.value = "";
     input.disabled = false;

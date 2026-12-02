@@ -1,0 +1,179 @@
+import { MARKET_LABELS, localDay, validRecord, withinRange } from "./analytics.js";
+
+export function searchText(value) {
+  return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function cardNumber(value) {
+  const text = String(value ?? "").trim().replace(/^#\s*/, "").split("/")[0].trim().toUpperCase();
+  return /^\d+$/.test(text) ? text.replace(/^0+(?=\d)/, "") : text;
+}
+
+function hasTerms(value, query) {
+  const text = searchText(value);
+  return searchText(query).split(" ").every(term => text.includes(term));
+}
+
+function hasNumber(value, number) {
+  if (!number) return true;
+  const tokens = String(value).match(/[a-z0-9]+(?:-[a-z0-9]+)*/gi) ?? [];
+  return tokens.some(token => cardNumber(token) === cardNumber(number));
+}
+
+export function localCandidates(markets, records, query) {
+  const candidates = [];
+  const identities = new Set();
+  for (const record of records) {
+    if (record.type !== "sale") continue;
+    const key = searchText(record.card);
+    if (identities.has(key) || !hasTerms(record.card, query.name)
+      || !hasNumber(record.card, query.number) || !hasTerms(record.card, query.variant)) continue;
+    identities.add(key);
+    candidates.push({ name: record.card.trim(), edition: "Saved sales", kind: "saved" });
+  }
+
+  for (const [marketId, { cards }] of markets) {
+    for (const card of cards) {
+      const label = `${card.name} ${card.edition} ${card.id}`;
+      if (!hasTerms(label, query.name) || !hasNumber(label, query.number)) continue;
+      candidates.push({
+        name: card.name, edition: card.edition,
+        subtitle: MARKET_LABELS[marketId], kind: "market", card, marketId,
+      });
+    }
+  }
+  return candidates;
+}
+
+export function identityFor(selection, variant) {
+  if (selection.kind === "saved") return selection.name;
+  return [selection.name, selection.edition, variant].filter(Boolean).join(" · ");
+}
+
+function median(values) {
+  const ordered = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(ordered.length / 2);
+  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
+}
+
+function saleKey(record) {
+  return JSON.stringify([
+    searchText(record.card), record.date, record.price, record.url || searchText(record.source),
+  ]);
+}
+
+export function exactSales(records, identity) {
+  const key = searchText(identity);
+  const seen = new Set();
+  return records.filter(record => {
+    if (record.type !== "sale" || searchText(record.card) !== key || seen.has(saleKey(record))) return false;
+    seen.add(saleKey(record));
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function valueFromSales(sales, today = localDay()) {
+  const recent = withinRange(sales, today, 90).slice(0, 12);
+  return recent.length ? { price: median(recent.map(row => row.price)), count: recent.length } : null;
+}
+
+export function webUrl(value) {
+  try {
+    const url = new URL(value);
+    if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) return url.href;
+  } catch {
+    // A short source name is valid without a URL.
+  }
+  return null;
+}
+
+export function auctionLinks(identity) {
+  const ebay = new URL("https://www.ebay.com/sch/i.html");
+  ebay.search = new URLSearchParams({
+    _nkw: identity.replace(/[·]/g, " ").replace(/\s+/g, " ").trim(),
+    LH_Sold: "1", LH_Complete: "1", _sop: "13",
+  });
+  return [
+    ["eBay sold listings", ebay.href],
+    ["Fanatics Collect sales", "https://sales-history.fanaticscollect.com/"],
+    ["PSA auction results", "https://www.psacard.com/auctionprices"],
+    ["Heritage auction archives", "https://sports.ha.com/auction-archives.zx"],
+    ["Goldin auction results", "https://goldin.co/results"],
+  ];
+}
+
+function csvRows(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  let closed = false;
+
+  for (let index = 0; index <= text.length; index++) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') {
+        field += '"';
+        index++;
+      } else if (char === '"') {
+        quoted = false;
+        closed = true;
+      } else if (char === undefined) {
+        throw new Error("Close all quoted fields");
+      } else field += char;
+      continue;
+    }
+    const endOfRow = char === "\r" || char === "\n" || char === undefined;
+    if (char === "," || endOfRow) {
+      row.push(field);
+      field = "";
+      closed = false;
+      if (endOfRow) {
+        if (row.some(value => value.trim())) rows.push(row);
+        row = [];
+        if (char === "\r" && text[index + 1] === "\n") index++;
+      }
+    } else if (char === '"' && !field && !closed) {
+      quoted = true;
+    } else if (char === '"' || closed) {
+      throw new Error("Check CSV quoting");
+    } else field += char;
+  }
+  return rows;
+}
+
+export function readSoldCsv(text, today = localDay()) {
+  const [headers = [], ...rows] = csvRows(text.replace(/^\uFEFF/, ""));
+  const names = headers.map(value => value.trim().toLowerCase());
+  const required = ["card", "date", "price", "source"];
+  if (!required.every(name => names.includes(name)) || new Set(names).size !== names.length || !rows.length) {
+    throw new Error("Use card, date, price and source headers, with at least one sale");
+  }
+  return rows.map((cells, index) => {
+    const get = name => cells[names.indexOf(name)]?.trim() ?? "";
+    const price = get("price");
+    const currency = get("currency").toUpperCase();
+    const url = get("url");
+    const record = { card: get("card"), date: get("date"), price: Number(price), source: get("source"), type: "sale" };
+    if (url) record.url = webUrl(url);
+    if (cells.length !== names.length || !/^\d+(\.\d{1,2})?$/.test(price) || (currency && currency !== "USD")
+      || (url && !record.url) || !validRecord(record, today) || record.card.length > 250
+      || record.source.length > 300) {
+      throw new Error(`Check CSV row ${index + 2}: use a completed USD sale and YYYY-MM-DD date`);
+    }
+    return record;
+  });
+}
+
+export function mergeSoldRecords(records, imported) {
+  const existing = new Set(records.filter(row => row.type === "sale").map(saleKey));
+  const added = [];
+  for (const row of imported) {
+    const key = saleKey(row);
+    if (existing.has(key)) continue;
+    existing.add(key);
+    added.push(row);
+  }
+  return added;
+}

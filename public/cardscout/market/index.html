@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="CardScout sale-price charts and market rankings from Hobby Reserve Collectibles.">
   <title>CardScout Market Intelligence</title>
-  <link rel="stylesheet" href="/cardscout/market/style.css">
-  <script type="module" src="/cardscout/market/app.js"></script>
+  <link rel="stylesheet" href="/cardscout/market/style.css?v=guide1">
+  <script type="module" src="/cardscout/market/app.js?v=guide1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -16,6 +16,7 @@
         <span>Card<span class="gold">Scout</span></span>
       </a>
       <div class="site-links">
+        <a href="#price-guide">Price guide</a>
         <a href="#rankings">Rankings</a>
         <a href="#collection">My collection</a>
         <a class="deal-link" href="/cardscout/">Deal board <span aria-hidden="true">↗</span></a>
@@ -28,15 +29,130 @@
       <div>
         <p class="brand-label">Hobby Reserve Collectibles</p>
         <h1>Market Intelligence</h1>
-        <p>See completed-sale averages for tracked trading cards and chart your own comps.</p>
+        <p>Look up a card, compare sold prices in USD and chart your own comps.</p>
       </div>
       <div class="feed">
         <span class="feed-label">Data source</span>
         <a href="https://www.cardmarket.com/en/Pokemon/Data/Price-Guide">Cardmarket Price Guide <span aria-hidden="true">↗</span></a>
+        <a class="fx-source" href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html">ECB exchange rates <span aria-hidden="true">↗</span></a>
         <p id="feed-status" role="status">Loading market data…</p>
         <button id="retry-market" type="button" hidden>Retry</button>
       </div>
     </header>
+
+    <section id="price-guide" class="panel guide" aria-labelledby="guide-heading">
+      <div class="guide-heading">
+        <h2 id="guide-heading">Card price guide</h2>
+        <p class="hint">Scan a card or search by name. Check the edition, number and grade before viewing a USD estimate.</p>
+      </div>
+
+      <div class="guide-tools">
+        <form id="card-lookup" class="controls lookup-form">
+          <label class="wide">Card or player name
+            <input name="name" placeholder="e.g. Umbreon VMAX or Ozzie Albies" type="search" maxlength="100">
+          </label>
+          <label>Card number
+            <input name="number" placeholder="e.g. 215 or OP05-119" maxlength="24">
+          </label>
+          <label>Grade or parallel
+            <input name="variant" placeholder="e.g. PSA 10 or Refractor" maxlength="70">
+          </label>
+          <label>Search catalog
+            <select name="catalog">
+              <option value="pokemon">Pokémon catalog and saved comps</option>
+              <option value="tracked">Tracked cards and saved comps</option>
+            </select>
+          </label>
+          <button class="primary lookup-button" type="submit">Find card</button>
+        </form>
+
+        <div class="scan-panel">
+          <h3>Scan with your phone</h3>
+          <p class="hint">Get the name, number and grading label in focus. Photos are read on this device.</p>
+          <div class="scan-actions">
+            <label class="scan-button primary">
+              <input type="file" id="scan-camera" accept="image/*" capture="environment" aria-label="Take card photo">
+              <span>Take photo</span>
+            </label>
+            <label class="scan-button">
+              <input type="file" id="scan-upload" accept="image/*" aria-label="Choose card photo">
+              <span>Choose photo</span>
+            </label>
+          </div>
+          <p id="scan-status" role="status" class="hint"></p>
+          <div class="scan-result">
+            <canvas id="scan-preview" role="img" aria-label="Your selected card photo" hidden></canvas>
+            <details id="scan-text" hidden>
+              <summary>View scan text</summary>
+              <pre id="scan-reading"></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <p id="lookup-status" role="status" class="hint"></p>
+      <div id="guide-matches" class="guide-matches" aria-label="Matching cards"></div>
+
+      <div id="guide-confirm" class="guide-confirm" hidden>
+        <img id="confirm-image" width="86" height="120" alt="" referrerpolicy="no-referrer" hidden>
+        <div>
+          <h3 id="confirm-name"></h3>
+          <p id="confirm-edition" class="hint"></p>
+        </div>
+        <button id="show-card-value" class="primary" type="button">Confirm card and show value</button>
+      </div>
+
+      <div id="guide-value" class="guide-value" hidden>
+        <div class="value-overview">
+          <div>
+            <p class="value-kicker">Estimated value · USD</p>
+            <p id="value-price" class="value-price">—</p>
+            <h3 id="value-identity" tabindex="-1"></h3>
+            <p id="value-method" class="hint"></p>
+          </div>
+          <button id="value-add-sale" type="button">Add a sold comp</button>
+        </div>
+
+        <dl id="value-averages" class="stats market-stats" hidden>
+          <div><dt>1-day sale avg</dt><dd id="value-day">—</dd></div>
+          <div><dt>7-day sale avg</dt><dd id="value-week">—</dd></div>
+          <div><dt>30-day sale avg</dt><dd id="value-month">—</dd></div>
+        </dl>
+        <p id="value-fx" class="hint" hidden></p>
+
+        <div class="guide-analytics">
+          <div>
+            <h3>Price history</h3>
+            <div class="plot guide-plot">
+              <canvas id="guide-chart" role="img" aria-describedby="guide-history-note" hidden></canvas>
+            </div>
+            <p id="guide-history-note" class="hint"></p>
+            <details class="chart-data" id="guide-history-data" hidden>
+              <summary>View chart data</summary>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">Date</th><th scope="col">Value (USD)</th></tr></thead>
+                  <tbody id="guide-history-rows"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+          <div>
+            <h3>Latest saved sales</h3>
+            <p id="value-sales-empty" class="hint">Save matching sale records to compare individual prices and dates.</p>
+            <div id="value-sales-table" class="table-wrap" hidden>
+              <table>
+                <thead><tr><th scope="col">Date</th><th scope="col">Sale (USD)</th><th scope="col">Source</th></tr></thead>
+                <tbody id="value-sales"></tbody>
+              </table>
+            </div>
+            <h3 class="archive-heading">Check sold prices at the source</h3>
+            <div id="archive-links" class="archive-links"></div>
+            <p class="hint">These links open marketplace searches and archives. You can add exact completed sales to this guide.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section id="market" class="market-grid" aria-label="Cardmarket data">
       <div class="panel history-panel">
@@ -59,11 +175,12 @@
           <div><dt>7-day avg</dt><dd id="market-week">—</dd></div>
           <div><dt>30-day avg</dt><dd id="market-month">—</dd></div>
         </dl>
+        <p id="market-rate" class="hint"></p>
         <div class="plot">
-          <canvas id="market-chart" role="img" aria-label="Historical Cardmarket sale prices in euros" aria-describedby="market-chart-note" hidden></canvas>
+          <canvas id="market-chart" role="img" aria-label="Historical Cardmarket sale prices in US dollars" aria-describedby="market-chart-note" hidden></canvas>
           <p id="market-chart-empty" class="plot-empty">Loading price history…</p>
         </div>
-        <p id="market-chart-note" class="hint">Daily snapshots of Cardmarket’s 7-day average sale price in EUR.</p>
+        <p id="market-chart-note" class="hint">Daily snapshots of Cardmarket’s 7-day average sale price in USD.</p>
         <details class="chart-data" id="market-series" hidden>
           <summary>View chart data</summary>
           <div class="table-wrap">
@@ -77,7 +194,7 @@
 
       <div id="rankings" class="panel rankings-panel">
         <h2>Market rankings</h2>
-        <p class="hint">Tracks selected singles. Change compares the 7-day sale average with the 30-day average. Prices are in EUR.</p>
+        <p class="hint">Tracks selected singles. Change compares the 7-day sale average with the 30-day average. Prices are in USD.</p>
         <div class="controls filter-controls">
           <label>Market
             <select id="market-game" disabled><option>Loading markets…</option></select>
@@ -162,6 +279,14 @@
             </label>
           </div>
           <p id="status" class="hint" role="status"></p>
+          <details class="comp-import">
+            <summary>Import sold comps from CSV</summary>
+            <p class="hint">Use columns <code>card,date,price,source</code> with USD amounts and YYYY-MM-DD dates. Optional columns are <code>url,currency</code>.</p>
+            <label class="file-label">Choose USD sales CSV
+              <input id="comp-import" type="file" accept=".csv,text/csv">
+            </label>
+            <p id="comp-import-status" class="hint" role="status"></p>
+          </details>
         </section>
 
         <section class="panel" aria-labelledby="movers-heading">
