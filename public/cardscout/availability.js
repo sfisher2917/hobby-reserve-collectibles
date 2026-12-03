@@ -10,8 +10,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
-    "asking": 44.95,
-    "checked": "2026-11-30",
+    "asking": 54.95,
+    "checked": "2026-12-03",
     "status": "listed"
   },
   "2026-27-topps-basketball-hobby-box": {
@@ -30,8 +30,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-inception-football-hobby-box": {
-    "asking": 379.95,
-    "checked": "2026-12-02",
+    "asking": 399.95,
+    "checked": "2026-12-03",
     "status": "listed"
   },
   "2026-topps-museum-collection-baseball-hobby-box": {
