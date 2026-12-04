@@ -29,11 +29,6 @@ export const AVAILABLE = {
     "checked": "2026-11-15",
     "status": "listed"
   },
-  "2026-topps-inception-football-hobby-box": {
-    "asking": 399.95,
-    "checked": "2026-12-03",
-    "status": "listed"
-  },
   "2026-topps-museum-collection-baseball-hobby-box": {
     "asking": 649.95,
     "checked": "2026-12-02",
@@ -65,13 +60,13 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "select-mega": {
-    "asking": 47.95,
-    "checked": "2026-11-15",
+    "asking": 43.95,
+    "checked": "2026-12-04",
     "status": "listed"
   },
   "score-hobby": {
-    "asking": 324.95,
-    "checked": "2026-11-15",
+    "asking": 309.95,
+    "checked": "2026-12-04",
     "status": "listed"
   },
   "select-h2": {
@@ -95,8 +90,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-baseball-hobby": {
-    "asking": 279.95,
-    "checked": "2026-11-29",
+    "asking": 289.95,
+    "checked": "2026-12-04",
     "status": "listed"
   },
   "chrome-baseball-blaster": {
@@ -110,8 +105,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-basketball-blaster": {
-    "asking": 104.95,
-    "checked": "2026-12-01",
+    "asking": 109.95,
+    "checked": "2026-12-04",
     "status": "listed"
   },
   "chrome-basketball-pack": {
