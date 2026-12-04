@@ -9,7 +9,8 @@ const requiredFiles = [
   "cardscout/photos.js", "cardscout/style.css", "cardscout/hobby-reserve.css",
   "cardscout/market/index.html", "cardscout/market/app.js", "cardscout/market/chart.js",
   "cardscout/market/style.css", "cardscout/market/value-guide.js", "cardscout/market/guide-model.js",
-  "cardscout/market/pokemon.js", "cardscout/market/scan.js", "assets/hobby-reserve-logo.webp",
+  "cardscout/market/pokemon.js", "cardscout/market/scan.js", "assets/hobby-reserve-mark.svg", "assets/hobby-reserve-icon.svg", "assets/hobby-reserve-wordmark.svg",
+  "assets/cardscout-mark.svg", "assets/cardscout-icon.svg", "assets/cardscout-wordmark.svg",
 ];
 await Promise.all(requiredFiles.map(name => access(new URL(name, publicDir))));
 const snapshot = await readFile(new URL("cardscout/market/market-data.json", publicDir), "utf8");
