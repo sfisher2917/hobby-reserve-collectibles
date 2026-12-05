@@ -10,8 +10,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
-    "asking": 54.95,
-    "checked": "2026-12-03",
+    "asking": 44.95,
+    "checked": "2026-12-05",
     "status": "listed"
   },
   "2026-27-topps-basketball-hobby-box": {
@@ -75,18 +75,18 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "prizm-hobby": {
-    "asking": 929.95,
-    "checked": "2026-12-02",
+    "asking": 819.95,
+    "checked": "2026-12-05",
     "status": "listed"
   },
   "select-blaster": {
-    "asking": 29.95,
-    "checked": "2026-11-15",
+    "asking": 25.95,
+    "checked": "2026-12-05",
     "status": "listed"
   },
   "score-blaster": {
-    "asking": 28.95,
-    "checked": "2026-11-15",
+    "asking": 24.95,
+    "checked": "2026-12-05",
     "status": "listed"
   },
   "chrome-baseball-hobby": {
@@ -95,8 +95,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-baseball-blaster": {
-    "asking": 42.95,
-    "checked": "2026-11-15",
+    "asking": 40.95,
+    "checked": "2026-12-05",
     "status": "listed"
   },
   "chrome-basketball-hanger": {
