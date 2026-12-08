@@ -115,8 +115,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-midnight-football-hobby-box": {
-    "asking": 749.95,
-    "checked": "2026-11-30",
+    "asking": 729.95,
+    "checked": "2026-12-08",
     "status": "listed"
   },
   "2026-topps-chrome-football-hobby-box": {
