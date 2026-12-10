@@ -5,8 +5,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-cosmic-chrome-baseball-hobby-box": {
-    "asking": 1024.95,
-    "checked": "2026-12-01",
+    "asking": 974.95,
+    "checked": "2026-12-10",
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
@@ -25,8 +25,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-panini-prizm-wnba-basketball-mega-hobby-box": {
-    "asking": 52.95,
-    "checked": "2026-11-15",
+    "asking": 49.95,
+    "checked": "2026-12-10",
     "status": "listed"
   },
   "2026-topps-museum-collection-baseball-hobby-box": {
@@ -35,8 +35,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
-    "asking": 64.95,
-    "checked": "2026-11-24",
+    "asking": 69.95,
+    "checked": "2026-12-10",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-trading-card-box-hobby": {
@@ -55,8 +55,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "magic-the-gathering-star-trek-collector-booster-box": {
-    "asking": 449.95,
-    "checked": "2026-11-19",
+    "asking": 419.95,
+    "checked": "2026-12-10",
     "status": "listed"
   },
   "select-mega": {
@@ -120,8 +120,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-chrome-football-hobby-box": {
-    "asking": 549.95,
-    "checked": "2026-12-02",
+    "asking": 519.95,
+    "checked": "2026-12-10",
     "status": "listed",
     "releaseDate": "2026-11-18",
     "note": "Released November 18, 2026. Hobby box: 20 packs, 4 cards per pack; 1 autograph per box on average. Exact Dave & Adam’s offer; shipping and tax may apply."
