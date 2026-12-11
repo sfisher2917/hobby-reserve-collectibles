@@ -1,7 +1,7 @@
 export const AVAILABLE = {
   "2026-panini-impeccable-wnba-basketball-hobby-box": {
-    "asking": 719.95,
-    "checked": "2026-11-19",
+    "asking": 634.95,
+    "checked": "2026-12-11",
     "status": "listed"
   },
   "2026-topps-cosmic-chrome-baseball-hobby-box": {
@@ -30,8 +30,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-museum-collection-baseball-hobby-box": {
-    "asking": 649.95,
-    "checked": "2026-12-02",
+    "asking": 664.95,
+    "checked": "2026-12-11",
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
@@ -40,8 +40,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-panini-prizm-wnba-trading-card-box-hobby": {
-    "asking": 319.95,
-    "checked": "2026-11-25",
+    "asking": 259.95,
+    "checked": "2026-12-11",
     "status": "listed"
   },
   "disney-lorcana-hyperia-city-booster-box": {
@@ -112,11 +112,6 @@ export const AVAILABLE = {
   "chrome-basketball-pack": {
     "asking": 18.95,
     "checked": "2026-11-15",
-    "status": "listed"
-  },
-  "2026-topps-midnight-football-hobby-box": {
-    "asking": 729.95,
-    "checked": "2026-12-08",
     "status": "listed"
   },
   "2026-topps-chrome-football-hobby-box": {
