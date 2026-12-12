@@ -20,8 +20,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-hobby-jumbo-box": {
-    "asking": 474.95,
-    "checked": "2026-11-29",
+    "asking": 499.95,
+    "checked": "2026-12-12",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-basketball-mega-hobby-box": {
@@ -120,5 +120,10 @@ export const AVAILABLE = {
     "status": "listed",
     "releaseDate": "2026-11-18",
     "note": "Released November 18, 2026. Hobby box: 20 packs, 4 cards per pack; 1 autograph per box on average. Exact Dave & Adam’s offer; shipping and tax may apply."
+  },
+  "2026-topps-midnight-football-hobby-box": {
+    "asking": 689.95,
+    "checked": "2026-12-12",
+    "status": "listed"
   }
 };
