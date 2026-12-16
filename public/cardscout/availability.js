@@ -35,8 +35,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
-    "asking": 69.95,
-    "checked": "2026-12-10",
+    "asking": 72.95,
+    "checked": "2026-12-16",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-trading-card-box-hobby": {
