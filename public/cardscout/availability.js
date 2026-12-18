@@ -75,8 +75,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "prizm-hobby": {
-    "asking": 819.95,
-    "checked": "2026-12-05",
+    "asking": 749.95,
+    "checked": "2026-12-18",
     "status": "listed"
   },
   "select-blaster": {
@@ -122,8 +122,8 @@ export const AVAILABLE = {
     "note": "Released November 18, 2026. Hobby box: 20 packs, 4 cards per pack; 1 autograph per box on average. Exact Dave & Adam’s offer; shipping and tax may apply."
   },
   "2026-topps-midnight-football-hobby-box": {
-    "asking": 689.95,
-    "checked": "2026-12-12",
+    "asking": 739.95,
+    "checked": "2026-12-18",
     "status": "listed"
   }
 };
