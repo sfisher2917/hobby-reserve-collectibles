@@ -5,8 +5,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-cosmic-chrome-baseball-hobby-box": {
-    "asking": 974.95,
-    "checked": "2026-12-10",
+    "asking": 919.95,
+    "checked": "2026-12-25",
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
@@ -25,13 +25,13 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-panini-prizm-wnba-basketball-mega-hobby-box": {
-    "asking": 49.95,
-    "checked": "2026-12-10",
+    "asking": 44.95,
+    "checked": "2026-12-25",
     "status": "listed"
   },
   "2026-topps-museum-collection-baseball-hobby-box": {
-    "asking": 649.95,
-    "checked": "2026-12-23",
+    "asking": 679.95,
+    "checked": "2026-12-25",
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
@@ -90,8 +90,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-baseball-hobby": {
-    "asking": 289.95,
-    "checked": "2026-12-04",
+    "asking": 279.95,
+    "checked": "2026-12-25",
     "status": "listed"
   },
   "chrome-baseball-blaster": {
@@ -122,8 +122,8 @@ export const AVAILABLE = {
     "note": "Released November 18, 2026. Hobby box: 20 packs, 4 cards per pack; 1 autograph per box on average. Exact Dave & Adam’s offer; shipping and tax may apply."
   },
   "2026-topps-midnight-football-hobby-box": {
-    "asking": 739.95,
-    "checked": "2026-12-18",
+    "asking": 814.95,
+    "checked": "2026-12-25",
     "status": "listed"
   }
 };
