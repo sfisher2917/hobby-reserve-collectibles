@@ -50,18 +50,18 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "magic-the-gathering-star-trek-play-booster-box": {
-    "asking": 114.95,
-    "checked": "2026-11-19",
+    "asking": 109.95,
+    "checked": "2026-12-26",
     "status": "listed"
   },
   "magic-the-gathering-star-trek-collector-booster-box": {
-    "asking": 419.95,
-    "checked": "2026-12-10",
+    "asking": 409.95,
+    "checked": "2026-12-26",
     "status": "listed"
   },
   "select-mega": {
-    "asking": 43.95,
-    "checked": "2026-12-04",
+    "asking": 39.95,
+    "checked": "2026-12-26",
     "status": "listed"
   },
   "score-hobby": {
