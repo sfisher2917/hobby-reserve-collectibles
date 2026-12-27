@@ -29,11 +29,6 @@ export const AVAILABLE = {
     "checked": "2026-12-25",
     "status": "listed"
   },
-  "2026-topps-museum-collection-baseball-hobby-box": {
-    "asking": 679.95,
-    "checked": "2026-12-25",
-    "status": "listed"
-  },
   "2026-27-topps-basketball-mega-box": {
     "asking": 74.95,
     "checked": "2026-12-24",
