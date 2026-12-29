@@ -5,8 +5,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-topps-cosmic-chrome-baseball-hobby-box": {
-    "asking": 919.95,
-    "checked": "2026-12-25",
+    "asking": 964.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "2026-topps-heritage-football-mega-box": {
@@ -30,8 +30,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
-    "asking": 74.95,
-    "checked": "2026-12-24",
+    "asking": 72.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-trading-card-box-hobby": {
@@ -60,13 +60,13 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "score-hobby": {
-    "asking": 309.95,
-    "checked": "2026-12-04",
+    "asking": 337.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "select-h2": {
-    "asking": 154.95,
-    "checked": "2026-12-02",
+    "asking": 174.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "prizm-hobby": {
@@ -80,8 +80,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "score-blaster": {
-    "asking": 24.95,
-    "checked": "2026-12-05",
+    "asking": 31.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "chrome-baseball-hobby": {
@@ -100,8 +100,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-basketball-blaster": {
-    "asking": 109.95,
-    "checked": "2026-12-04",
+    "asking": 77.95,
+    "checked": "2026-12-29",
     "status": "listed"
   },
   "chrome-basketball-pack": {
