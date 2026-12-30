@@ -30,8 +30,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "2026-27-topps-basketball-mega-box": {
-    "asking": 72.95,
-    "checked": "2026-12-29",
+    "asking": 74.95,
+    "checked": "2026-12-30",
     "status": "listed"
   },
   "2026-panini-prizm-wnba-trading-card-box-hobby": {
@@ -100,8 +100,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-basketball-blaster": {
-    "asking": 77.95,
-    "checked": "2026-12-29",
+    "asking": 124.95,
+    "checked": "2026-12-30",
     "status": "listed"
   },
   "chrome-basketball-pack": {
