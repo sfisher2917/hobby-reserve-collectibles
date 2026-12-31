@@ -100,8 +100,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "chrome-basketball-blaster": {
-    "asking": 124.95,
-    "checked": "2026-12-30",
+    "asking": 129.95,
+    "checked": "2026-12-31",
     "status": "listed"
   },
   "chrome-basketball-pack": {
