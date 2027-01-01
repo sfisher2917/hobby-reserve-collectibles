@@ -55,8 +55,8 @@ export const AVAILABLE = {
     "status": "listed"
   },
   "select-mega": {
-    "asking": 39.95,
-    "checked": "2026-12-26",
+    "asking": 43.95,
+    "checked": "2027-01-01",
     "status": "listed"
   },
   "score-hobby": {
@@ -119,6 +119,11 @@ export const AVAILABLE = {
   "2026-topps-midnight-football-hobby-box": {
     "asking": 814.95,
     "checked": "2026-12-25",
+    "status": "listed"
+  },
+  "2026-topps-museum-collection-baseball-hobby-box": {
+    "asking": 719.95,
+    "checked": "2027-01-01",
     "status": "listed"
   }
 };
