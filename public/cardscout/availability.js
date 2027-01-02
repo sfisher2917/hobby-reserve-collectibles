@@ -54,11 +54,6 @@ export const AVAILABLE = {
     "checked": "2026-12-26",
     "status": "listed"
   },
-  "select-mega": {
-    "asking": 43.95,
-    "checked": "2027-01-01",
-    "status": "listed"
-  },
   "score-hobby": {
     "asking": 337.95,
     "checked": "2026-12-29",
